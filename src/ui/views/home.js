@@ -11,7 +11,7 @@ export function renderHome(ctx) {
   }
 
   const modeLabel = modes[state.mode]?.label || '车机';
-  const parts = [heroCarousel(featuredItems, state)];
+  const parts = [heroCarousel(featuredItems)];
 
   for (const section of homeSections) {
     if (section.visible === false) continue;

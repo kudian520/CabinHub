@@ -83,16 +83,8 @@ export function sectionHead(title, sub = '') {
   </div>`;
 }
 
-export function heroBanner(feature, state, { index = 0 } = {}) {
+export function heroBanner(feature, { index = 0 } = {}) {
   const app = feature.app;
-  const installed = state.installedIds.includes(app.id);
-  const update = state.updateIds.includes(app.id);
-  const preferred = feature.primaryAction || 'auto';
-  const action = preferred === 'auto'
-    ? (update ? 'update-app' : installed ? 'open-app-launch' : 'install-app')
-    : (preferred === 'open' ? 'open-app-launch' : preferred === 'update' ? 'update-app' : 'install-app');
-  const actionLabel = action === 'update-app' ? '更新应用'
-    : action === 'open-app-launch' ? '打开应用' : '立即安装';
   const bannerStyle = feature.bannerUrl
     ? ` style="background-image:linear-gradient(90deg, rgba(11,15,22,.92), rgba(11,15,22,.55)), url('${esc(feature.bannerUrl)}');background-size:cover;background-position:center"`
     : '';
@@ -104,10 +96,7 @@ export function heroBanner(feature, state, { index = 0 } = {}) {
         <p class="hero-desc">${esc(feature.subtitle || app.tagline || app.description)}</p>
         <div class="hero-actions">
           <button class="btn btn-primary" type="button" data-focusable
-                  data-focus-id="hero-primary"${index === 0 ? ' data-focus-default' : ''}
-                  data-focus-action="${action}" data-app-id="${esc(app.id)}">${actionLabel}</button>
-          <button class="btn" type="button" data-focusable
-                  data-focus-id="hero-detail"
+                  data-focus-id="hero-detail"${index === 0 ? ' data-focus-default' : ''}
                   data-focus-action="open-app" data-app-id="${esc(app.id)}">查看详情</button>
         </div>
       </div>
@@ -116,9 +105,9 @@ export function heroBanner(feature, state, { index = 0 } = {}) {
 }
 
 /** 首页顶部 Hero 轮播：多条 featured 时自动轮播并支持遥控器左右切换 */
-export function heroCarousel(featuredItems, state) {
+export function heroCarousel(featuredItems) {
   const slides = featuredItems
-    .map((feature, index) => heroBanner(feature, state, { index }))
+    .map((feature, index) => heroBanner(feature, { index }))
     .join('');
   const pager = featuredItems.length > 1 ? `
     <div class="hero-pager" data-hero-pager>
