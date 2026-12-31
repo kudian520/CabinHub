@@ -2,7 +2,7 @@
 <!--
   舱集 · 车机原生壳（电视形态暂不启用）
   应用 ID：CabinHub.tv（AGP 要求至少含一段点号，保留 CabinHub 前缀）
-  图标：待用户提供正式素材后，在此补充 android:icon
+  图标：docs/CabinHub-icon.png 派生各密度 mipmap（ic_launcher / ic_launcher_round）
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
@@ -12,6 +12,8 @@
 
     <application
         android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="舱集"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
         android:hardwareAccelerated="true"

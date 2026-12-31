@@ -4,7 +4,7 @@
 
 - Android 应用 ID：`CabinHub.tv`
 - 当前形态：车机（`car`）；TV 形态相关功能已暂时移除，保留恢复可能
-- 当前版本：`0.2.3`（versionCode 203）
+- 当前版本：`0.2.4`（versionCode 204）
 
 ## 示例图
 
@@ -81,7 +81,7 @@ build-release.bat
 ```
 
 - 版本号单一真源：`config/cabinhub-config.json` 的 `meta.version`（`major.minor.patch`）；打包前 `scripts/version-sync.mjs` 自动同步 `appUpdate.version` 并派生 `versionCode = major*10000 + minor*100 + patch`。
-- APK 命名：`CabinHub-{端}-v{版本}-{类型}-{yyyyMMdd}-{HHmm}`，例如 `CabinHub-car-v0.2.3-release-20261231-1742`。
+- APK 命名：`CabinHub-{端}-v{版本}-{类型}-{yyyyMMdd}-{HHmm}`，例如 `CabinHub-car-v0.2.4-release-20261231-1758`。
 
 ## 下载
 
