@@ -12,7 +12,7 @@ function tile(id, action, label, value, extra = '') {
 }
 
 export function renderSettings(ctx) {
-  const { state, remoteHints, meta, cacheSizeText, localVersion } = ctx;
+  const { state, remoteHints, meta, cacheSizeText, localVersion, localVersionLabel } = ctx;
   const themeLabel = state.theme === 'dark' ? '深色' : '浅色';
   const themeValue = state.themeFollowTime
     ? `跟随时间（当前${themeLabel}）· 点击切为手动`
@@ -47,7 +47,7 @@ export function renderSettings(ctx) {
       ${sectionHead('应用更新', '舱集自身版本')}
       <div class="setting-grid">
         ${tile('setting-check-update', 'check-app-update', '检查更新',
-          `当前：v${esc(localVersion || meta.version || '')} · 点击检查`)}
+          `当前：${esc(localVersionLabel || `v${localVersion || meta.version || ''}`)} · 点击检查`)}
       </div>
     </section>
 
@@ -59,7 +59,7 @@ export function renderSettings(ctx) {
     <section>
       ${sectionHead('关于舱集', meta.tagline || '')}
       <div class="setting-about">
-        <div>版本：${esc(meta.version || '')} · ${esc(meta.packageId || '')}</div>
+        <div>版本：${esc(localVersionLabel || `v${meta.version || ''}`)} · ${esc(meta.packageId || '')}</div>
         ${meta.announcement ? `<div>${esc(meta.announcement)}</div>` : ''}
       </div>
     </section>

@@ -100,6 +100,7 @@ export class Shell {
       sourceInfo: state.sourceInfo, app: currentApp,
       cacheSizeText: state.route.name === 'settings' ? this.formatBytes(this.getCacheSize()) : '',
       localVersion: state.route.name === 'settings' ? this.getLocalVersion() : '',
+      localVersionLabel: this.getLocalVersionLabel(),
     };
   }
 
@@ -277,13 +278,13 @@ export class Shell {
     `;
   }
 
-  renderFooter({ state, remoteHints, meta, modes }) {
+  renderFooter({ state, remoteHints, meta, modes, localVersionLabel }) {
     const hints = remoteHints.map((h) =>
       `<span><span class="keycap">${esc(h.key)}</span>${esc(h.action)}</span>`
     ).join('');
     document.getElementById('hintbar').innerHTML = `
       <div class="hint-keys">${hints}</div>
-      <div>${esc(meta.name)} · ${esc(meta.packageId)} v${esc(meta.version)} · ${esc(modes[state.mode]?.description || '')}</div>
+      <div>${esc(meta.name)} · ${esc(meta.packageId)} ${esc(localVersionLabel || `v${meta.version}`)} · ${esc(modes[state.mode]?.description || '')}</div>
     `;
   }
 
@@ -382,6 +383,17 @@ export class Shell {
 
   getLocalVersion() {
     try { return this.native?.getAppVersion?.() || '0.2.0'; } catch { return '0.2.0'; }
+  }
+
+  getLocalVersionCode() {
+    try { return Number(this.native?.getAppVersionCode?.() || 0); } catch { return 0; }
+  }
+
+  /** APK 内显示真实安装版本：v0.2.0（build 200），浏览器调试无构建号时只显示版本号 */
+  getLocalVersionLabel() {
+    const name = this.getLocalVersion();
+    const code = this.getLocalVersionCode();
+    return code > 0 ? `v${name}（build ${code}）` : `v${name}`;
   }
 
   getCacheSize() {

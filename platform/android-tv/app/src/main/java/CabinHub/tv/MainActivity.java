@@ -125,6 +125,15 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public int getAppVersionCode() {
+            try {
+                return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+            } catch (Exception e) {
+                return 0;
+            }
+        }
+
+        @JavascriptInterface
         public long getCacheSize() {
             long total = 0;
             if (getCacheDir() != null) total += dirSize(getCacheDir());

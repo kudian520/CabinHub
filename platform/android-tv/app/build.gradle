@@ -2,6 +2,10 @@ plugins {
     id 'com.android.application'
 }
 
+// 版本号由根目录 scripts/version-sync.mjs 从 config/cabinhub-config.json 的 meta.version 自动派生
+def appVersionName = (project.findProperty('CABINHUB_VERSION_NAME') ?: '0.2.0').toString()
+def appVersionCode = (project.findProperty('CABINHUB_VERSION_CODE') ?: '200').toInteger()
+
 android {
     namespace 'CabinHub.tv'
     compileSdk 36
@@ -10,8 +14,8 @@ android {
         applicationId 'CabinHub.tv'
         minSdk 21
         targetSdk 34
-        versionCode 2
-        versionName '0.2.0'
+        versionCode appVersionCode
+        versionName appVersionName
     }
 
     signingConfigs {

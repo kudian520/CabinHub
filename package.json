@@ -1,7 +1,7 @@
 {
   "name": "CabinHub",
   "displayName": "舱集",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "车机与 TV 双形态遥控器驱动应用市场框架",

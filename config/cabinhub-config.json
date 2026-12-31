@@ -6,7 +6,7 @@
     "name": "舱集", // 品牌显示名，显示在顶栏与页脚
     "packageId": "CabinHub", // 品牌标识前缀，用于页脚展示
     "androidPackage": "CabinHub.tv", // Android 应用 ID（清单中注册的包名）
-    "version": "0.2.0", // 应用版本号展示
+    "version": "0.2.0", // 应用版本号（唯一真源：打包时自动派生 Android versionCode 并同步 appUpdate.version）
     "channel": "framework", // 发布渠道标识
     "tagline": "车机上的应用市场", // 品牌一句话介绍
     "defaultMode": "car", // 默认形态，当前仅 car（车机）
