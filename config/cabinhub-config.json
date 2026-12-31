@@ -1,776 +1,614 @@
 {
-  "schemaVersion": "1.0",
-  "updatedAt": "2026-12-31T10:55:00+08:00",
-  "_notes": "舱集 CabinHub 统一配置源：分类、应用列表、简介、图片、下载地址、文案与交互开关全部从此文件读取。支持 // 行内注释（APP 加载器会自动剥离，字符串内的 http:// 不受影响），可直接编辑本文件；若需交给标准 JSON 解析器使用，请先去掉注释。每个应用的 showInHomeRecommend 为 true 时才会出现在首页「为你推荐」；「最近更新」按每个应用的 updatedAt 倒序排列，maxRows 控制最多显示行数。",
-  "meta": {
-    "name": "舱集",
-    "packageId": "CabinHub",
-    "androidPackage": "CabinHub.tv",
-    "version": "0.2.2",
-    "channel": "framework",
-    "tagline": "车机上的应用市场",
-    "defaultMode": "car",
-    "defaultTheme": "dark",
-    "copyright": "© 2026 CabinHub",
-    "announcement": "欢迎使用舱集"
+  "schemaVersion": "1.0", // 配置文件格式版本，当前固定 1.0
+  "updatedAt": "2026-12-31T10:55:00+08:00", // 整份配置文件的最后更新时间（ISO 8601，含时区）
+  "_notes": "舱集 CabinHub 统一配置源：分类、应用列表、简介、图片、下载地址、文案与交互开关全部从此文件读取。支持 // 行内注释（APP 加载器会自动剥离，字符串内的 http:// 不受影响），可直接编辑本文件；若需交给标准 JSON 解析器使用，请先去掉注释。每个应用的 showInHomeRecommend 为 true 时才会出现在首页「为你推荐」；「最近更新」按每个应用的 updatedAt 倒序排列，maxRows 控制最多显示行数。", // 配置维护说明，仅给维护者阅读，APP 不展示
+  "meta": { // 品牌与应用元信息
+    "name": "舱集", // 品牌显示名，显示在顶栏与页脚
+    "packageId": "CabinHub", // 品牌标识前缀，用于页脚展示
+    "androidPackage": "CabinHub.tv", // Android 应用 ID（清单中注册的包名）
+    "version": "0.2.2", // 应用版本号（唯一真源：打包时自动派生 Android versionCode 并同步 appUpdate.version）
+    "channel": "framework", // 发布渠道标识
+    "tagline": "车机上的应用市场", // 品牌一句话介绍
+    "defaultMode": "car", // 默认形态，当前仅 car（车机）
+    "defaultTheme": "dark", // 默认主题：dark 深色 / light 浅色
+    "copyright": "© 2026 CabinHub", // 版权信息
+    "announcement": "欢迎使用舱集" // 品牌公告文案（不再展示遥控器操作提示）
   },
-  "config": {
-    "cacheTtlMinutes": 30,
-    "requestTimeoutMs": 8000,
-    "cdnBaseUrl": "https://cdn.cabinhub.example",
-    "enableInstall": true,
-    "enableSearch": true,
-    "featuredIntervalMs": 6000
+  "config": { // 运行时加载与功能开关
+    "cacheTtlMinutes": 30, // 缓存时长（分钟）；当前 APP 已取消启动 TTL，每次启动都请求服务器，仅保留字段兼容
+    "requestTimeoutMs": 8000, // 远程配置请求超时时间（毫秒）
+    "cdnBaseUrl": "https://cdn.cabinhub.example", // 图片与资源 CDN 根地址（示例占位）
+    "enableInstall": true, // 是否允许安装 / 更新 / 卸载操作
+    "enableSearch": true, // 是否显示搜索入口
+    "featuredIntervalMs": 6000 // 首页顶部 Hero 自动轮播间隔（毫秒），仅 featured 多于 1 条时生效
   },
-  "appUpdate": {
-    "version": "0.2.2",
-    "downloadUrl": "https://gh-proxy.com/https://github.com/kudian520/CabinHub/releases/download/v0.2.0/CabinHub-car-v0.2.0-release-20261231-1551.apk",
-    "releaseNotes": "配置源切换为 GitHub 代理直链，APP 更新走 GitHub Releases"
+  "appUpdate": { // 舱集 APP 自身更新兼容字段；实际更新逻辑已改为 GitHub Releases API 自动检查（冷启动、忽略此版本、红点），此节点不再参与判断
+    "version": "0.2.2", // 兼容保留：最新版本号，现由 Releases tag 决定
+    "downloadUrl": "https://gh-proxy.com/https://github.com/kudian520/CabinHub/releases/download/v0.2.0/CabinHub-car-v0.2.0-release-20261231-1551.apk", // 兼容保留：下载地址现由 Releases 资产与代理回退决定
+    "releaseNotes": "配置源切换为 GitHub 代理直链，APP 更新走 GitHub Releases" // 兼容保留：更新说明现由 Releases body 决定
   },
-  "modes": {
-    "car": {
-      "id": "car",
-      "label": "车机",
-      "description": "低干扰动效",
-      "safeAreaX": 40,
-      "safeAreaY": 24,
-      "cardColumns": 4,
-      "motion": "reduced"
+  "modes": { // 形态配置；当前仅启用 car（车机），tv 已暂时移除
+    "car": { // 车机形态配置
+      "id": "car", // 形态唯一标识
+      "label": "车机", // 形态显示名
+      "description": "低干扰动效", // 形态说明（已不在页脚展示遥控器操作提示）
+      "safeAreaX": 40, // 左右安全边距（px）
+      "safeAreaY": 24, // 上下安全边距（px）
+      "cardColumns": 4, // 建议卡片列数（实际由屏幕宽度自适应）
+      "motion": "reduced" // 动效强度：reduced 低动效 / full 完整
     }
   },
-  "navigation": [
+  "navigation": [ // 顶栏导航入口列表
     {
-      "id": "home",
-      "label": "首页",
-      "route": "home"
+      "id": "home", // 导航项唯一标识
+      "label": "首页", // 导航按钮显示文字
+      "route": "home" // 对应页面路由：home / category / search / manager / settings
     },
     {
-      "id": "category",
-      "label": "分类",
-      "route": "category"
+      "id": "category", // 导航项唯一标识
+      "label": "分类", // 导航按钮显示文字
+      "route": "category" // 对应页面路由：home / category / search / manager / settings
     },
     {
-      "id": "search",
-      "label": "搜索",
-      "route": "search"
+      "id": "search", // 导航项唯一标识
+      "label": "搜索", // 导航按钮显示文字
+      "route": "search" // 对应页面路由：home / category / search / manager / settings
     },
     {
-      "id": "manager",
-      "label": "管理",
-      "route": "manager"
+      "id": "manager", // 导航项唯一标识
+      "label": "管理", // 导航按钮显示文字
+      "route": "manager" // 对应页面路由：home / category / search / manager / settings
     }
   ],
-  "remoteHints": [],
-  "searchHotWords": [
-    "导航",
-    "音乐",
-    "充电",
-    "天气",
-    "电台",
-    "家庭",
-    "安全",
-    "有声书"
-  ],
-  "home": {
-    "sections": [
+  "remoteHints": [], // 底栏遥控器按键提示已停用，APP 不再展示任何按键操作提示（保留字段兼容）
+  "searchHotWords": ["导航", "音乐", "充电", "天气", "电台", "家庭", "安全", "有声书"], // 搜索页热词列表（点选热词快速查找）
+  "home": { // 首页区块配置
+    "sections": [ // 首页从上到下的区块列表
       {
-        "id": "recommended",
-        "title": "为你推荐",
-        "subtitle": "精选车机应用",
-        "visible": true
+        "id": "recommended", // 区块类型：recommended=为你推荐 / recent=最近更新 / category=分类区块
+        "title": "为你推荐", // 区块标题
+        "subtitle": "精选车机应用", // 区块副标题，支持 {count} 应用数量与 {mode} 形态名占位符
+        "visible": true // 是否显示该区块：true 显示 / false 隐藏
       },
       {
-        "id": "recent",
-        "title": "最近更新",
-        "subtitle": "按更新时间排序",
-        "visible": true,
-        "maxRows": 2
+        "id": "recent", // 区块类型：recommended=为你推荐 / recent=最近更新 / category=分类区块
+        "title": "最近更新", // 区块标题
+        "subtitle": "按更新时间排序", // 区块副标题，支持 {count} 应用数量与 {mode} 形态名占位符
+        "visible": true, // 是否显示该区块：true 显示 / false 隐藏
+        "maxRows": 2 // 最多显示几行（按实际列数裁剪 DOM，避免多余卡片进入焦点导航）
       }
     ]
   },
-  "featured": [
+  "featured": [ // 首页顶部 Hero 轮播位（多条时自动轮播，支持遥控器左右切换；appId 必须是 apps[].id）
     {
-      "appId": "nav-atlas",
-      "kicker": "舱集精选 · 编辑推荐",
-      "title": "星图导航",
-      "subtitle": "车道级引导与实时避堵，为车机大屏而生",
-      "bannerUrl": "",
-      "primaryAction": "auto"
+      "appId": "nav-atlas", // 关联 apps[].id，决定该位展示哪个应用
+      "kicker": "舱集精选 · 编辑推荐", // Hero 大图上方的小标题
+      "title": "星图导航", // Hero 大图主标题
+      "subtitle": "车道级引导与实时避堵，为车机大屏而生", // Hero 大图副标题
+      "bannerUrl": "", // Hero 大图背景图地址，留空使用渐变占位
+      "primaryAction": "auto" // 主按钮动作：auto 按安装状态自动决定
     },
     {
-      "appId": "nav-charge",
-      "kicker": "舱集精选 · 编辑推荐",
-      "title": "充电地图",
-      "subtitle": "找桩、看功率、排队列，补能路上不绕弯",
-      "bannerUrl": "",
-      "primaryAction": "auto"
+      "appId": "nav-charge", // 关联 apps[].id，决定该位展示哪个应用（填分类 id 会被忽略）
+      "kicker": "舱集精选 · 编辑推荐", // Hero 大图上方的小标题
+      "title": "充电地图", // Hero 大图主标题
+      "subtitle": "找桩、看功率、排队列，补能路上不绕弯", // Hero 大图副标题
+      "bannerUrl": "", // Hero 大图背景图地址，留空使用渐变占位
+      "primaryAction": "auto" // 主按钮动作：auto 按安装状态自动决定
     },
     {
-      "appId": "life-weather",
-      "kicker": "舱集精选",
-      "title": "天气",
-      "subtitle": "",
-      "bannerUrl": "",
-      "primaryAction": "auto"
+      "appId": "life-weather", // 关联 apps[].id，决定该位展示哪个应用（填分类 id 会被忽略）
+      "kicker": "舱集精选", // Hero 大图上方的小标题
+      "title": "天气", // Hero 大图主标题
+      "subtitle": "", // Hero 大图副标题
+      "bannerUrl": "", // Hero 大图背景图地址，留空使用渐变占位
+      "primaryAction": "auto" // 主按钮动作：auto 按安装状态自动决定
     },
     {
-      "appId": "life-voice",
-      "kicker": "舱集精选",
-      "title": "口令",
-      "subtitle": "",
-      "bannerUrl": "",
-      "primaryAction": "auto"
+      "appId": "life-voice", // 关联 apps[].id，决定该位展示哪个应用（填分类 id 会被忽略）
+      "kicker": "舱集精选", // Hero 大图上方的小标题
+      "title": "口令", // Hero 大图主标题
+      "subtitle": "", // Hero 大图副标题
+      "bannerUrl": "", // Hero 大图背景图地址，留空使用渐变占位
+      "primaryAction": "auto" // 主按钮动作：auto 按安装状态自动决定
     }
   ],
-  "categories": [
+  "categories": [ // 应用分类列表，id 被 apps[].category 引用
     {
-      "id": "all",
-      "name": "全部",
-      "subtitle": "所有已收录应用"
+      "id": "all", // 分类唯一标识，被 apps[].category 引用
+      "name": "全部", // 分类显示名
+      "subtitle": "所有已收录应用" // 分类副标题
     },
     {
-      "id": "nav",
-      "name": "导航出行",
-      "subtitle": "路线、停车与充电"
+      "id": "nav", // 分类唯一标识，被 apps[].category 引用
+      "name": "导航出行", // 分类显示名
+      "subtitle": "路线、停车与充电" // 分类副标题
     },
     {
-      "id": "media",
-      "name": "影音娱乐",
-      "subtitle": "音乐、电台与视频"
+      "id": "media", // 分类唯一标识，被 apps[].category 引用
+      "name": "影音娱乐", // 分类显示名
+      "subtitle": "音乐、电台与视频" // 分类副标题
     },
     {
-      "id": "vehicle",
-      "name": "车辆服务",
-      "subtitle": "车况、养护与远程控制"
+      "id": "vehicle", // 分类唯一标识，被 apps[].category 引用
+      "name": "车辆服务", // 分类显示名
+      "subtitle": "车况、养护与远程控制" // 分类副标题
     },
     {
-      "id": "life",
-      "name": "生活工具",
-      "subtitle": "天气、日历与效率"
+      "id": "life", // 分类唯一标识，被 apps[].category 引用
+      "name": "生活工具", // 分类显示名
+      "subtitle": "天气、日历与效率" // 分类副标题
     },
     {
-      "id": "kids",
-      "name": "亲子内容",
-      "subtitle": "适合后排与家庭出行"
+      "id": "kids", // 分类唯一标识，被 apps[].category 引用
+      "name": "亲子内容", // 分类显示名
+      "subtitle": "适合后排与家庭出行" // 分类副标题
     }
   ],
-  "apps": [
+  "apps": [ // 应用目录（全部业务数据的唯一来源）
     {
-      "id": "nav-atlas",
-      "name": "星图导航",
-      "packageName": "com.cabinhub.nav.atlas",
-      "category": "nav",
-      "developer": "舱集出行实验室",
-      "version": "3.8.2",
-      "versionCode": 382,
-      "sizeMB": 96,
-      "rating": 4.8,
-      "installs": "1280万",
-      "updatedAt": "2026-12-20",
-      "iconText": "星图",
-      "iconUrl": "",
-      "iconGradient": "linear-gradient(135deg, #1d6fd6, #31c5e8)",
-      "bannerUrl": "",
-      "screenshots": [],
-      "tagline": "车道级引导与实时避堵",
-      "description": "面向车机大屏优化的导航应用，支持车道级引导、沿途充电规划、复杂路口放大图与离线地图包，遥控器与触控均可操作。",
-      "highlights": [
-        "车道级引导",
-        "充电站规划",
-        "离线地图"
-      ],
-      "permissions": [
-        "位置信息",
-        "存储",
-        "网络连接"
-      ],
-      "showInHomeRecommend": true,
-      "targetModes": [
-        "car"
-      ],
-      "downloadUrl": "https://cdn.cabinhub.example/apk/nav-atlas-3.8.2.apk",
-      "downloadMd5": "",
-      "updateNotes": "优化复杂路口放大图与离线地图下载速度",
-      "installed": true,
-      "updateAvailable": true
+      "id": "nav-atlas", // 应用唯一标识，路由与推荐 / 大图都引用它
+      "name": "星图导航", // 应用显示名
+      "packageName": "com.cabinhub.nav.atlas", // 应用真实 Android 包名（安装 / 跳转使用）
+      "category": "nav", // 所属分类 id，对应 categories[].id
+      "developer": "舱集出行实验室", // 开发者 / 发行方名称，详情页展示
+      "version": "3.8.2", // 版本号展示
+      "versionCode": 382, // 版本整数码，用于判断是否有新版本
+      "sizeMB": 96, // 安装包大小（MB）
+      "rating": 4.8, // 评分（0~5）
+      "installs": "1280万", // 安装量文案
+      "updatedAt": "2026-12-20", // 应用更新日期 YYYY-MM-DD，首页「最近更新」按此倒序排列
+      "iconText": "星图", // 无图标时的文字缩写占位
+      "iconUrl": "", // 应用图标地址，留空显示文字缩写
+      "iconGradient": "linear-gradient(135deg, #1d6fd6, #31c5e8)", // 无图标时占位背景的 CSS 渐变
+      "bannerUrl": "", // 详情页横幅图地址，留空使用渐变占位
+      "screenshots": [], // 详情页截图地址数组
+      "tagline": "车道级引导与实时避堵", // 一句话简介（卡片上显示）
+      "description": "面向车机大屏优化的导航应用，支持车道级引导、沿途充电规划、复杂路口放大图与离线地图包，遥控器与触控均可操作。", // 完整简介（详情页显示）
+      "highlights": ["车道级引导", "充电站规划", "离线地图"], // 应用亮点标签数组
+      "permissions": ["位置信息", "存储", "网络连接"], // 权限说明数组
+      "showInHomeRecommend": true, // 是否在首页「为你推荐」显示：true 才显示，按 apps 顺序有几个显示几个
+      "targetModes": ["car"], // 适用的形态数组，当前均为 ["car"]
+      "downloadUrl": "https://cdn.cabinhub.example/apk/nav-atlas-3.8.2.apk", // 安装包下载地址（供后续真实下载逻辑使用，详情页不展示）
+      "downloadMd5": "", // 安装包 MD5 校验值，留空表示暂无
+      "updateNotes": "优化复杂路口放大图与离线地图下载速度", // 本版本更新说明
+      "installed": true, // 示例初始「已安装」状态（演示用，真实状态以本机为准）
+      "updateAvailable": true // 示例初始「可更新」状态（演示用，真实状态以本机为准）
     },
     {
-      "id": "media-rhythm",
-      "name": "律动音乐",
-      "packageName": "com.cabinhub.media.rhythm",
-      "category": "media",
-      "developer": "Rhythm Studio",
-      "version": "5.2.0",
-      "versionCode": 520,
-      "sizeMB": 64,
-      "rating": 4.9,
-      "installs": "2140万",
-      "updatedAt": "2026-12-18",
-      "iconText": "律动",
-      "iconUrl": "",
-      "iconGradient": "linear-gradient(135deg, #d64f8a, #ff9a5a)",
-      "bannerUrl": "",
-      "screenshots": [],
-      "tagline": "为长途旅途准备的声音",
-      "description": "支持歌单同步、场景电台与无损音质输出，遥控器可完成播放、切歌与收藏，驾驶模式下自动简化界面。",
-      "highlights": [
-        "场景电台",
-        "离线缓存",
-        "方向盘按键适配"
-      ],
-      "permissions": [
-        "存储",
-        "网络连接",
-        "媒体控制"
-      ],
-      "showInHomeRecommend": false,
-      "targetModes": [
-        "car"
-      ],
-      "downloadUrl": "https://cdn.cabinhub.example/apk/media-rhythm-5.2.0.apk",
-      "downloadMd5": "",
-      "updateNotes": "新增长途场景电台与方向盘切歌适配",
-      "installed": true,
-      "updateAvailable": false
+      "id": "media-rhythm", // 应用唯一标识，路由与推荐 / 大图都引用它
+      "name": "律动音乐", // 应用显示名
+      "packageName": "com.cabinhub.media.rhythm", // 应用真实 Android 包名（安装 / 跳转使用）
+      "category": "media", // 所属分类 id，对应 categories[].id
+      "developer": "Rhythm Studio", // 开发者 / 发行方名称，详情页展示
+      "version": "5.2.0", // 版本号展示
+      "versionCode": 520, // 版本整数码，用于判断是否有新版本
+      "sizeMB": 64, // 安装包大小（MB）
+      "rating": 4.9, // 评分（0~5）
+      "installs": "2140万", // 安装量文案
+      "updatedAt": "2026-12-18", // 应用更新日期 YYYY-MM-DD，首页「最近更新」按此倒序排列
+      "iconText": "律动", // 无图标时的文字缩写占位
+      "iconUrl": "", // 应用图标地址，留空显示文字缩写
+      "iconGradient": "linear-gradient(135deg, #d64f8a, #ff9a5a)", // 无图标时占位背景的 CSS 渐变
+      "bannerUrl": "", // 详情页横幅图地址，留空使用渐变占位
+      "screenshots": [], // 详情页截图地址数组
+      "tagline": "为长途旅途准备的声音", // 一句话简介（卡片上显示）
+      "description": "支持歌单同步、场景电台与无损音质输出，遥控器可完成播放、切歌与收藏，驾驶模式下自动简化界面。", // 完整简介（详情页显示）
+      "highlights": ["场景电台", "离线缓存", "方向盘按键适配"], // 应用亮点标签数组
+      "permissions": ["存储", "网络连接", "媒体控制"], // 权限说明数组
+      "showInHomeRecommend": false, // 是否在首页「为你推荐」显示：true 才显示，按 apps 顺序有几个显示几个
+      "targetModes": ["car"], // 适用的形态数组，当前均为 ["car"]
+      "downloadUrl": "https://cdn.cabinhub.example/apk/media-rhythm-5.2.0.apk", // 安装包下载地址（供后续真实下载逻辑使用，详情页不展示）
+      "downloadMd5": "", // 安装包 MD5 校验值，留空表示暂无
+      "updateNotes": "新增长途场景电台与方向盘切歌适配", // 本版本更新说明
+      "installed": true, // 示例初始「已安装」状态（演示用，真实状态以本机为准）
+      "updateAvailable": false // 示例初始「可更新」状态（演示用，真实状态以本机为准）
     },
     {
-      "id": "vehicle-pulse",
-      "name": "车况脉搏",
-      "packageName": "com.cabinhub.vehicle.pulse",
-      "category": "vehicle",
-      "developer": "CabinHub Auto",
-      "version": "2.1.4",
-      "versionCode": 214,
-      "sizeMB": 28,
-      "rating": 4.7,
-      "installs": "560万",
-      "updatedAt": "2026-12-12",
-      "iconText": "脉搏",
-      "iconUrl": "",
-      "iconGradient": "linear-gradient(135deg, #2aa889, #7ce0a8)",
-      "bannerUrl": "",
-      "screenshots": [],
-      "tagline": "实时车况与能耗一目了然",
-      "description": "聚合续航估算、胎压、能耗曲线与保养提醒，支持与车辆 CAN 数据对接（需对应车型适配）。",
-      "highlights": [
-        "能耗统计",
-        "保养提醒",
-        "胎压监测"
-      ],
-      "permissions": [
-        "车辆数据",
-        "蓝牙",
-        "网络连接"
-      ],
-      "showInHomeRecommend": false,
-      "targetModes": [
-        "car"
-      ],
-      "downloadUrl": "https://cdn.cabinhub.example/apk/vehicle-pulse-2.1.4.apk",
-      "downloadMd5": "",
-      "updateNotes": "新增冬季续航估算模型",
-      "installed": false,
-      "updateAvailable": false
+      "id": "vehicle-pulse", // 应用唯一标识，路由与推荐 / 大图都引用它
+      "name": "车况脉搏", // 应用显示名
+      "packageName": "com.cabinhub.vehicle.pulse", // 应用真实 Android 包名（安装 / 跳转使用）
+      "category": "vehicle", // 所属分类 id，对应 categories[].id
+      "developer": "CabinHub Auto", // 开发者 / 发行方名称，详情页展示
+      "version": "2.1.4", // 版本号展示
+      "versionCode": 214, // 版本整数码，用于判断是否有新版本
+      "sizeMB": 28, // 安装包大小（MB）
+      "rating": 4.7, // 评分（0~5）
+      "installs": "560万", // 安装量文案
+      "updatedAt": "2026-12-12", // 应用更新日期 YYYY-MM-DD，首页「最近更新」按此倒序排列
+      "iconText": "脉搏", // 无图标时的文字缩写占位
+      "iconUrl": "", // 应用图标地址，留空显示文字缩写
+      "iconGradient": "linear-gradient(135deg, #2aa889, #7ce0a8)", // 无图标时占位背景的 CSS 渐变
+      "bannerUrl": "", // 详情页横幅图地址，留空使用渐变占位
+      "screenshots": [], // 详情页截图地址数组
+      "tagline": "实时车况与能耗一目了然", // 一句话简介（卡片上显示）
+      "description": "聚合续航估算、胎压、能耗曲线与保养提醒，支持与车辆 CAN 数据对接（需对应车型适配）。", // 完整简介（详情页显示）
+      "highlights": ["能耗统计", "保养提醒", "胎压监测"], // 应用亮点标签数组
+      "permissions": ["车辆数据", "蓝牙", "网络连接"], // 权限说明数组
+      "showInHomeRecommend": false, // 是否在首页「为你推荐」显示：true 才显示，按 apps 顺序有几个显示几个
+      "targetModes": ["car"], // 适用的形态数组，当前均为 ["car"]
+      "downloadUrl": "https://cdn.cabinhub.example/apk/vehicle-pulse-2.1.4.apk", // 安装包下载地址（供后续真实下载逻辑使用，详情页不展示）
+      "downloadMd5": "", // 安装包 MD5 校验值，留空表示暂无
+      "updateNotes": "新增冬季续航估算模型", // 本版本更新说明
+      "installed": false, // 示例初始「已安装」状态（演示用，真实状态以本机为准）
+      "updateAvailable": false // 示例初始「可更新」状态（演示用，真实状态以本机为准）
     },
     {
-      "id": "life-weather",
-      "name": "沿途天气",
-      "packageName": "com.cabinhub.life.weather",
-      "category": "life",
-      "developer": "Meteo Grid",
-      "version": "1.9.0",
-      "versionCode": 190,
-      "sizeMB": 18,
-      "rating": 4.6,
-      "installs": "890万",
-      "updatedAt": "2026-12-15",
-      "iconText": "天气",
-      "iconUrl": "",
-      "iconGradient": "linear-gradient(135deg, #6d7de8, #9fd3ff)",
-      "bannerUrl": "",
-      "screenshots": [],
-      "tagline": "沿路线查看天气变化",
-      "description": "按行车路线逐段展示降水、能见度与温差，提前提示恶劣天气路段，适合长途自驾。",
-      "highlights": [
-        "路线天气",
-        "能见度预警",
-        "桌面卡片"
-      ],
-      "permissions": [
-        "位置信息",
-        "网络连接"
-      ],
-      "showInHomeRecommend": false,
-      "targetModes": [
-        "car"
-      ],
-      "downloadUrl": "https://cdn.cabinhub.example/apk/life-weather-1.9.0.apk",
-      "downloadMd5": "",
-      "updateNotes": "新增能见度预警卡片",
-      "installed": false,
-      "updateAvailable": false
+      "id": "life-weather", // 应用唯一标识，路由与推荐 / 大图都引用它
+      "name": "沿途天气", // 应用显示名
+      "packageName": "com.cabinhub.life.weather", // 应用真实 Android 包名（安装 / 跳转使用）
+      "category": "life", // 所属分类 id，对应 categories[].id
+      "developer": "Meteo Grid", // 开发者 / 发行方名称，详情页展示
+      "version": "1.9.0", // 版本号展示
+      "versionCode": 190, // 版本整数码，用于判断是否有新版本
+      "sizeMB": 18, // 安装包大小（MB）
+      "rating": 4.6, // 评分（0~5）
+      "installs": "890万", // 安装量文案
+      "updatedAt": "2026-12-15", // 应用更新日期 YYYY-MM-DD，首页「最近更新」按此倒序排列
+      "iconText": "天气", // 无图标时的文字缩写占位
+      "iconUrl": "", // 应用图标地址，留空显示文字缩写
+      "iconGradient": "linear-gradient(135deg, #6d7de8, #9fd3ff)", // 无图标时占位背景的 CSS 渐变
+      "bannerUrl": "", // 详情页横幅图地址，留空使用渐变占位
+      "screenshots": [], // 详情页截图地址数组
+      "tagline": "沿路线查看天气变化", // 一句话简介（卡片上显示）
+      "description": "按行车路线逐段展示降水、能见度与温差，提前提示恶劣天气路段，适合长途自驾。", // 完整简介（详情页显示）
+      "highlights": ["路线天气", "能见度预警", "桌面卡片"], // 应用亮点标签数组
+      "permissions": ["位置信息", "网络连接"], // 权限说明数组
+      "showInHomeRecommend": false, // 是否在首页「为你推荐」显示：true 才显示，按 apps 顺序有几个显示几个
+      "targetModes": ["car"], // 适用的形态数组，当前均为 ["car"]
+      "downloadUrl": "https://cdn.cabinhub.example/apk/life-weather-1.9.0.apk", // 安装包下载地址（供后续真实下载逻辑使用，详情页不展示）
+      "downloadMd5": "", // 安装包 MD5 校验值，留空表示暂无
+      "updateNotes": "新增能见度预警卡片", // 本版本更新说明
+      "installed": false, // 示例初始「已安装」状态（演示用，真实状态以本机为准）
+      "updateAvailable": false // 示例初始「可更新」状态（演示用，真实状态以本机为准）
     },
     {
-      "id": "media-cinema",
-      "name": "客厅影院",
-      "packageName": "com.cabinhub.media.cinema",
-      "category": "media",
-      "developer": "Cinema Hall",
-      "version": "4.0.1",
-      "versionCode": 401,
-      "sizeMB": 112,
-      "rating": 4.7,
-      "installs": "1630万",
-      "updatedAt": "2026-12-09",
-      "iconText": "影院",
-      "iconUrl": "",
-      "iconGradient": "linear-gradient(135deg, #5b4fd6, #b06be8)",
-      "bannerUrl": "",
-      "screenshots": [],
-      "tagline": "大屏影视与家庭片单",
-      "description": "面向电视大屏设计的影视聚合应用，支持 4K 播放、字幕设置与遥控器快捷键，后排娱乐场景同样适用。",
-      "highlights": [
-        "4K 播放",
-        "家庭片单",
-        "遥控器快捷键"
-      ],
-      "permissions": [
-        "存储",
-        "网络连接"
-      ],
-      "showInHomeRecommend": false,
-      "targetModes": [
-        "car"
-      ],
-      "downloadUrl": "https://cdn.cabinhub.example/apk/media-cinema-4.0.1.apk",
-      "downloadMd5": "",
-      "updateNotes": "优化 4K 解码与字幕渲染",
-      "installed": false,
-      "updateAvailable": false
+      "id": "media-cinema", // 应用唯一标识，路由与推荐 / 大图都引用它
+      "name": "客厅影院", // 应用显示名
+      "packageName": "com.cabinhub.media.cinema", // 应用真实 Android 包名（安装 / 跳转使用）
+      "category": "media", // 所属分类 id，对应 categories[].id
+      "developer": "Cinema Hall", // 开发者 / 发行方名称，详情页展示
+      "version": "4.0.1", // 版本号展示
+      "versionCode": 401, // 版本整数码，用于判断是否有新版本
+      "sizeMB": 112, // 安装包大小（MB）
+      "rating": 4.7, // 评分（0~5）
+      "installs": "1630万", // 安装量文案
+      "updatedAt": "2026-12-09", // 应用更新日期 YYYY-MM-DD，首页「最近更新」按此倒序排列
+      "iconText": "影院", // 无图标时的文字缩写占位
+      "iconUrl": "", // 应用图标地址，留空显示文字缩写
+      "iconGradient": "linear-gradient(135deg, #5b4fd6, #b06be8)", // 无图标时占位背景的 CSS 渐变
+      "bannerUrl": "", // 详情页横幅图地址，留空使用渐变占位
+      "screenshots": [], // 详情页截图地址数组
+      "tagline": "大屏影视与家庭片单", // 一句话简介（卡片上显示）
+      "description": "面向电视大屏设计的影视聚合应用，支持 4K 播放、字幕设置与遥控器快捷键，后排娱乐场景同样适用。", // 完整简介（详情页显示）
+      "highlights": ["4K 播放", "家庭片单", "遥控器快捷键"], // 应用亮点标签数组
+      "permissions": ["存储", "网络连接"], // 权限说明数组
+      "showInHomeRecommend": false, // 是否在首页「为你推荐」显示：true 才显示，按 apps 顺序有几个显示几个
+      "targetModes": ["car"], // 适用的形态数组，当前均为 ["car"]
+      "downloadUrl": "https://cdn.cabinhub.example/apk/media-cinema-4.0.1.apk", // 安装包下载地址（供后续真实下载逻辑使用，详情页不展示）
+      "downloadMd5": "", // 安装包 MD5 校验值，留空表示暂无
+      "updateNotes": "优化 4K 解码与字幕渲染", // 本版本更新说明
+      "installed": false, // 示例初始「已安装」状态（演示用，真实状态以本机为准）
+      "updateAvailable": false // 示例初始「可更新」状态（演示用，真实状态以本机为准）
     },
     {
-      "id": "nav-park",
-      "name": "找车位",
-      "packageName": "com.cabinhub.nav.park",
-      "category": "nav",
-      "developer": "ParkEasy",
-      "version": "2.6.3",
-      "versionCode": 263,
-      "sizeMB": 34,
-      "rating": 4.5,
-      "installs": "420万",
-      "updatedAt": "2026-12-05",
-      "iconText": "车位",
-      "iconUrl": "",
-      "iconGradient": "linear-gradient(135deg, #2478b8, #4fc3a1)",
-      "bannerUrl": "",
-      "screenshots": [],
-      "tagline": "目的地周边停车余位",
-      "description": "显示停车场空位、收费标准与入场口位置，支持无感支付与下车步行引导。",
-      "highlights": [
-        "余位查询",
-        "收费对比",
-        "无感支付"
-      ],
-      "permissions": [
-        "位置信息",
-        "网络连接",
-        "支付"
-      ],
-      "showInHomeRecommend": false,
-      "targetModes": [
-        "car"
-      ],
-      "downloadUrl": "https://cdn.cabinhub.example/apk/nav-park-2.6.3.apk",
-      "downloadMd5": "",
-      "updateNotes": "新增地下停车场入口引导",
-      "installed": false,
-      "updateAvailable": false
+      "id": "nav-park", // 应用唯一标识，路由与推荐 / 大图都引用它
+      "name": "找车位", // 应用显示名
+      "packageName": "com.cabinhub.nav.park", // 应用真实 Android 包名（安装 / 跳转使用）
+      "category": "nav", // 所属分类 id，对应 categories[].id
+      "developer": "ParkEasy", // 开发者 / 发行方名称，详情页展示
+      "version": "2.6.3", // 版本号展示
+      "versionCode": 263, // 版本整数码，用于判断是否有新版本
+      "sizeMB": 34, // 安装包大小（MB）
+      "rating": 4.5, // 评分（0~5）
+      "installs": "420万", // 安装量文案
+      "updatedAt": "2026-12-05", // 应用更新日期 YYYY-MM-DD，首页「最近更新」按此倒序排列
+      "iconText": "车位", // 无图标时的文字缩写占位
+      "iconUrl": "", // 应用图标地址，留空显示文字缩写
+      "iconGradient": "linear-gradient(135deg, #2478b8, #4fc3a1)", // 无图标时占位背景的 CSS 渐变
+      "bannerUrl": "", // 详情页横幅图地址，留空使用渐变占位
+      "screenshots": [], // 详情页截图地址数组
+      "tagline": "目的地周边停车余位", // 一句话简介（卡片上显示）
+      "description": "显示停车场空位、收费标准与入场口位置，支持无感支付与下车步行引导。", // 完整简介（详情页显示）
+      "highlights": ["余位查询", "收费对比", "无感支付"], // 应用亮点标签数组
+      "permissions": ["位置信息", "网络连接", "支付"], // 权限说明数组
+      "showInHomeRecommend": false, // 是否在首页「为你推荐」显示：true 才显示，按 apps 顺序有几个显示几个
+      "targetModes": ["car"], // 适用的形态数组，当前均为 ["car"]
+      "downloadUrl": "https://cdn.cabinhub.example/apk/nav-park-2.6.3.apk", // 安装包下载地址（供后续真实下载逻辑使用，详情页不展示）
+      "downloadMd5": "", // 安装包 MD5 校验值，留空表示暂无
+      "updateNotes": "新增地下停车场入口引导", // 本版本更新说明
+      "installed": false, // 示例初始「已安装」状态（演示用，真实状态以本机为准）
+      "updateAvailable": false // 示例初始「可更新」状态（演示用，真实状态以本机为准）
     },
     {
-      "id": "nav-charge",
-      "name": "充电地图",
-      "packageName": "com.cabinhub.nav.charge",
-      "category": "nav",
-      "developer": "VoltWay",
-      "version": "3.2.0",
-      "versionCode": 320,
-      "sizeMB": 41,
-      "rating": 4.8,
-      "installs": "710万",
-      "updatedAt": "2026-12-22",
-      "iconText": "充电",
-      "iconUrl": "",
-      "iconGradient": "linear-gradient(135deg, #16a06b, #a4e26b)",
-      "bannerUrl": "",
-      "screenshots": [],
-      "tagline": "找桩、看功率、排队列",
-      "description": "覆盖主流充电网络，实时显示空闲枪数、功率与价格，可结合剩余电量规划补能点。",
-      "highlights": [
-        "空闲枪实时态",
-        "功率筛选",
-        "补能规划"
-      ],
-      "permissions": [
-        "位置信息",
-        "网络连接",
-        "支付"
-      ],
-      "showInHomeRecommend": false,
-      "targetModes": [
-        "car"
-      ],
-      "downloadUrl": "https://cdn.cabinhub.example/apk/nav-charge-3.2.0.apk",
-      "downloadMd5": "",
-      "updateNotes": "新增高速服务区充电热度预测",
-      "installed": true,
-      "updateAvailable": false
+      "id": "nav-charge", // 应用唯一标识，路由与推荐 / 大图都引用它
+      "name": "充电地图", // 应用显示名
+      "packageName": "com.cabinhub.nav.charge", // 应用真实 Android 包名（安装 / 跳转使用）
+      "category": "nav", // 所属分类 id，对应 categories[].id
+      "developer": "VoltWay", // 开发者 / 发行方名称，详情页展示
+      "version": "3.2.0", // 版本号展示
+      "versionCode": 320, // 版本整数码，用于判断是否有新版本
+      "sizeMB": 41, // 安装包大小（MB）
+      "rating": 4.8, // 评分（0~5）
+      "installs": "710万", // 安装量文案
+      "updatedAt": "2026-12-22", // 应用更新日期 YYYY-MM-DD，首页「最近更新」按此倒序排列
+      "iconText": "充电", // 无图标时的文字缩写占位
+      "iconUrl": "", // 应用图标地址，留空显示文字缩写
+      "iconGradient": "linear-gradient(135deg, #16a06b, #a4e26b)", // 无图标时占位背景的 CSS 渐变
+      "bannerUrl": "", // 详情页横幅图地址，留空使用渐变占位
+      "screenshots": [], // 详情页截图地址数组
+      "tagline": "找桩、看功率、排队列", // 一句话简介（卡片上显示）
+      "description": "覆盖主流充电网络，实时显示空闲枪数、功率与价格，可结合剩余电量规划补能点。", // 完整简介（详情页显示）
+      "highlights": ["空闲枪实时态", "功率筛选", "补能规划"], // 应用亮点标签数组
+      "permissions": ["位置信息", "网络连接", "支付"], // 权限说明数组
+      "showInHomeRecommend": false, // 是否在首页「为你推荐」显示：true 才显示，按 apps 顺序有几个显示几个
+      "targetModes": ["car"], // 适用的形态数组，当前均为 ["car"]
+      "downloadUrl": "https://cdn.cabinhub.example/apk/nav-charge-3.2.0.apk", // 安装包下载地址（供后续真实下载逻辑使用，详情页不展示）
+      "downloadMd5": "", // 安装包 MD5 校验值，留空表示暂无
+      "updateNotes": "新增高速服务区充电热度预测", // 本版本更新说明
+      "installed": true, // 示例初始「已安装」状态（演示用，真实状态以本机为准）
+      "updateAvailable": false // 示例初始「可更新」状态（演示用，真实状态以本机为准）
     },
     {
-      "id": "media-radio",
-      "name": "沿途电台",
-      "packageName": "com.cabinhub.media.radio",
-      "category": "media",
-      "developer": "OnAir FM",
-      "version": "2.0.8",
-      "versionCode": 208,
-      "sizeMB": 15,
-      "rating": 4.6,
-      "installs": "980万",
-      "updatedAt": "2026-12-11",
-      "iconText": "电台",
-      "iconUrl": "",
-      "iconGradient": "linear-gradient(135deg, #e07a3c, #f2c05a)",
-      "bannerUrl": "",
-      "screenshots": [],
-      "tagline": "按城市自动切换本地频率",
-      "description": "依据车辆位置推荐本地广播与播客，支持按路段自动切换频道，减少驾驶中手动操作。",
-      "highlights": [
-        "城市频点",
-        "播客订阅",
-        "定时关闭"
-      ],
-      "permissions": [
-        "位置信息",
-        "网络连接"
-      ],
-      "showInHomeRecommend": false,
-      "targetModes": [
-        "car"
-      ],
-      "downloadUrl": "https://cdn.cabinhub.example/apk/media-radio-2.0.8.apk",
-      "downloadMd5": "",
-      "updateNotes": "新增跨省自动切频",
-      "installed": false,
-      "updateAvailable": false
+      "id": "media-radio", // 应用唯一标识，路由与推荐 / 大图都引用它
+      "name": "沿途电台", // 应用显示名
+      "packageName": "com.cabinhub.media.radio", // 应用真实 Android 包名（安装 / 跳转使用）
+      "category": "media", // 所属分类 id，对应 categories[].id
+      "developer": "OnAir FM", // 开发者 / 发行方名称，详情页展示
+      "version": "2.0.8", // 版本号展示
+      "versionCode": 208, // 版本整数码，用于判断是否有新版本
+      "sizeMB": 15, // 安装包大小（MB）
+      "rating": 4.6, // 评分（0~5）
+      "installs": "980万", // 安装量文案
+      "updatedAt": "2026-12-11", // 应用更新日期 YYYY-MM-DD，首页「最近更新」按此倒序排列
+      "iconText": "电台", // 无图标时的文字缩写占位
+      "iconUrl": "", // 应用图标地址，留空显示文字缩写
+      "iconGradient": "linear-gradient(135deg, #e07a3c, #f2c05a)", // 无图标时占位背景的 CSS 渐变
+      "bannerUrl": "", // 详情页横幅图地址，留空使用渐变占位
+      "screenshots": [], // 详情页截图地址数组
+      "tagline": "按城市自动切换本地频率", // 一句话简介（卡片上显示）
+      "description": "依据车辆位置推荐本地广播与播客，支持按路段自动切换频道，减少驾驶中手动操作。", // 完整简介（详情页显示）
+      "highlights": ["城市频点", "播客订阅", "定时关闭"], // 应用亮点标签数组
+      "permissions": ["位置信息", "网络连接"], // 权限说明数组
+      "showInHomeRecommend": false, // 是否在首页「为你推荐」显示：true 才显示，按 apps 顺序有几个显示几个
+      "targetModes": ["car"], // 适用的形态数组，当前均为 ["car"]
+      "downloadUrl": "https://cdn.cabinhub.example/apk/media-radio-2.0.8.apk", // 安装包下载地址（供后续真实下载逻辑使用，详情页不展示）
+      "downloadMd5": "", // 安装包 MD5 校验值，留空表示暂无
+      "updateNotes": "新增跨省自动切频", // 本版本更新说明
+      "installed": false, // 示例初始「已安装」状态（演示用，真实状态以本机为准）
+      "updateAvailable": false // 示例初始「可更新」状态（演示用，真实状态以本机为准）
     },
     {
-      "id": "vehicle-log",
-      "name": "行车日志",
-      "packageName": "com.cabinhub.vehicle.log",
-      "category": "vehicle",
-      "developer": "CabinHub Auto",
-      "version": "1.4.2",
-      "versionCode": 142,
-      "sizeMB": 22,
-      "rating": 4.4,
-      "installs": "210万",
-      "updatedAt": "2026-11-28",
-      "iconText": "日志",
-      "iconUrl": "",
-      "iconGradient": "linear-gradient(135deg, #4b6b8a, #8fb3cf)",
-      "bannerUrl": "",
-      "screenshots": [],
-      "tagline": "行程记录与驾驶行为回顾",
-      "description": "自动记录里程、平均能耗与急刹提醒，生成周报帮助改善驾驶习惯。",
-      "highlights": [
-        "行程统计",
-        "能耗周报",
-        "本地加密存储"
-      ],
-      "permissions": [
-        "车辆数据",
-        "位置信息",
-        "存储"
-      ],
-      "showInHomeRecommend": false,
-      "targetModes": [
-        "car"
-      ],
-      "downloadUrl": "https://cdn.cabinhub.example/apk/vehicle-log-1.4.2.apk",
-      "downloadMd5": "",
-      "updateNotes": "修复长时间行程统计误差",
-      "installed": false,
-      "updateAvailable": false
+      "id": "vehicle-log", // 应用唯一标识，路由与推荐 / 大图都引用它
+      "name": "行车日志", // 应用显示名
+      "packageName": "com.cabinhub.vehicle.log", // 应用真实 Android 包名（安装 / 跳转使用）
+      "category": "vehicle", // 所属分类 id，对应 categories[].id
+      "developer": "CabinHub Auto", // 开发者 / 发行方名称，详情页展示
+      "version": "1.4.2", // 版本号展示
+      "versionCode": 142, // 版本整数码，用于判断是否有新版本
+      "sizeMB": 22, // 安装包大小（MB）
+      "rating": 4.4, // 评分（0~5）
+      "installs": "210万", // 安装量文案
+      "updatedAt": "2026-11-28", // 应用更新日期 YYYY-MM-DD，首页「最近更新」按此倒序排列
+      "iconText": "日志", // 无图标时的文字缩写占位
+      "iconUrl": "", // 应用图标地址，留空显示文字缩写
+      "iconGradient": "linear-gradient(135deg, #4b6b8a, #8fb3cf)", // 无图标时占位背景的 CSS 渐变
+      "bannerUrl": "", // 详情页横幅图地址，留空使用渐变占位
+      "screenshots": [], // 详情页截图地址数组
+      "tagline": "行程记录与驾驶行为回顾", // 一句话简介（卡片上显示）
+      "description": "自动记录里程、平均能耗与急刹提醒，生成周报帮助改善驾驶习惯。", // 完整简介（详情页显示）
+      "highlights": ["行程统计", "能耗周报", "本地加密存储"], // 应用亮点标签数组
+      "permissions": ["车辆数据", "位置信息", "存储"], // 权限说明数组
+      "showInHomeRecommend": false, // 是否在首页「为你推荐」显示：true 才显示，按 apps 顺序有几个显示几个
+      "targetModes": ["car"], // 适用的形态数组，当前均为 ["car"]
+      "downloadUrl": "https://cdn.cabinhub.example/apk/vehicle-log-1.4.2.apk", // 安装包下载地址（供后续真实下载逻辑使用，详情页不展示）
+      "downloadMd5": "", // 安装包 MD5 校验值，留空表示暂无
+      "updateNotes": "修复长时间行程统计误差", // 本版本更新说明
+      "installed": false, // 示例初始「已安装」状态（演示用，真实状态以本机为准）
+      "updateAvailable": false // 示例初始「可更新」状态（演示用，真实状态以本机为准）
     },
     {
-      "id": "life-calendar",
-      "name": "家庭日程",
-      "packageName": "com.cabinhub.life.calendar",
-      "category": "life",
-      "developer": "DayGrid",
-      "version": "2.3.1",
-      "versionCode": 231,
-      "sizeMB": 19,
-      "rating": 4.5,
-      "installs": "340万",
-      "updatedAt": "2026-12-14",
-      "iconText": "日程",
-      "iconUrl": "",
-      "iconGradient": "linear-gradient(135deg, #d15b7a, #f0a59b)",
-      "bannerUrl": "",
-      "screenshots": [],
-      "tagline": "全家共享的出行待办",
-      "description": "同步家庭日历与提醒事项，上车自动播报今日安排，支持语音播报与遥控器确认。",
-      "highlights": [
-        "家庭共享",
-        "上车播报",
-        "提醒同步"
-      ],
-      "permissions": [
-        "日历",
-        "账户",
-        "网络连接"
-      ],
-      "showInHomeRecommend": false,
-      "targetModes": [
-        "car"
-      ],
-      "downloadUrl": "https://cdn.cabinhub.example/apk/life-calendar-2.3.1.apk",
-      "downloadMd5": "",
-      "updateNotes": "新增上车自动播报开关",
-      "installed": false,
-      "updateAvailable": false
+      "id": "life-calendar", // 应用唯一标识，路由与推荐 / 大图都引用它
+      "name": "家庭日程", // 应用显示名
+      "packageName": "com.cabinhub.life.calendar", // 应用真实 Android 包名（安装 / 跳转使用）
+      "category": "life", // 所属分类 id，对应 categories[].id
+      "developer": "DayGrid", // 开发者 / 发行方名称，详情页展示
+      "version": "2.3.1", // 版本号展示
+      "versionCode": 231, // 版本整数码，用于判断是否有新版本
+      "sizeMB": 19, // 安装包大小（MB）
+      "rating": 4.5, // 评分（0~5）
+      "installs": "340万", // 安装量文案
+      "updatedAt": "2026-12-14", // 应用更新日期 YYYY-MM-DD，首页「最近更新」按此倒序排列
+      "iconText": "日程", // 无图标时的文字缩写占位
+      "iconUrl": "", // 应用图标地址，留空显示文字缩写
+      "iconGradient": "linear-gradient(135deg, #d15b7a, #f0a59b)", // 无图标时占位背景的 CSS 渐变
+      "bannerUrl": "", // 详情页横幅图地址，留空使用渐变占位
+      "screenshots": [], // 详情页截图地址数组
+      "tagline": "全家共享的出行待办", // 一句话简介（卡片上显示）
+      "description": "同步家庭日历与提醒事项，上车自动播报今日安排，支持语音播报与遥控器确认。", // 完整简介（详情页显示）
+      "highlights": ["家庭共享", "上车播报", "提醒同步"], // 应用亮点标签数组
+      "permissions": ["日历", "账户", "网络连接"], // 权限说明数组
+      "showInHomeRecommend": false, // 是否在首页「为你推荐」显示：true 才显示，按 apps 顺序有几个显示几个
+      "targetModes": ["car"], // 适用的形态数组，当前均为 ["car"]
+      "downloadUrl": "https://cdn.cabinhub.example/apk/life-calendar-2.3.1.apk", // 安装包下载地址（供后续真实下载逻辑使用，详情页不展示）
+      "downloadMd5": "", // 安装包 MD5 校验值，留空表示暂无
+      "updateNotes": "新增上车自动播报开关", // 本版本更新说明
+      "installed": false, // 示例初始「已安装」状态（演示用，真实状态以本机为准）
+      "updateAvailable": false // 示例初始「可更新」状态（演示用，真实状态以本机为准）
     },
     {
-      "id": "kids-story",
-      "name": "睡前故事",
-      "packageName": "com.cabinhub.kids.story",
-      "category": "kids",
-      "developer": "Little Cabin",
-      "version": "1.6.0",
-      "versionCode": 160,
-      "sizeMB": 52,
-      "rating": 4.9,
-      "installs": "470万",
-      "updatedAt": "2026-12-16",
-      "iconText": "故事",
-      "iconUrl": "",
-      "iconGradient": "linear-gradient(135deg, #f08a5d, #f8c978)",
-      "bannerUrl": "",
-      "screenshots": [],
-      "tagline": "后排安静陪伴内容",
-      "description": "精选有声故事与轻动画，支持离线下载与限时关闭，适合家庭长途出行。",
-      "highlights": [
-        "离线故事包",
-        "护眼模式",
-        "时长限制"
-      ],
-      "permissions": [
-        "存储",
-        "网络连接"
-      ],
-      "showInHomeRecommend": false,
-      "targetModes": [
-        "car"
-      ],
-      "downloadUrl": "https://cdn.cabinhub.example/apk/kids-story-1.6.0.apk",
-      "downloadMd5": "",
-      "updateNotes": "新增 20 集冬季主题故事",
-      "installed": false,
-      "updateAvailable": false
+      "id": "kids-story", // 应用唯一标识，路由与推荐 / 大图都引用它
+      "name": "睡前故事", // 应用显示名
+      "packageName": "com.cabinhub.kids.story", // 应用真实 Android 包名（安装 / 跳转使用）
+      "category": "kids", // 所属分类 id，对应 categories[].id
+      "developer": "Little Cabin", // 开发者 / 发行方名称，详情页展示
+      "version": "1.6.0", // 版本号展示
+      "versionCode": 160, // 版本整数码，用于判断是否有新版本
+      "sizeMB": 52, // 安装包大小（MB）
+      "rating": 4.9, // 评分（0~5）
+      "installs": "470万", // 安装量文案
+      "updatedAt": "2026-12-16", // 应用更新日期 YYYY-MM-DD，首页「最近更新」按此倒序排列
+      "iconText": "故事", // 无图标时的文字缩写占位
+      "iconUrl": "", // 应用图标地址，留空显示文字缩写
+      "iconGradient": "linear-gradient(135deg, #f08a5d, #f8c978)", // 无图标时占位背景的 CSS 渐变
+      "bannerUrl": "", // 详情页横幅图地址，留空使用渐变占位
+      "screenshots": [], // 详情页截图地址数组
+      "tagline": "后排安静陪伴内容", // 一句话简介（卡片上显示）
+      "description": "精选有声故事与轻动画，支持离线下载与限时关闭，适合家庭长途出行。", // 完整简介（详情页显示）
+      "highlights": ["离线故事包", "护眼模式", "时长限制"], // 应用亮点标签数组
+      "permissions": ["存储", "网络连接"], // 权限说明数组
+      "showInHomeRecommend": false, // 是否在首页「为你推荐」显示：true 才显示，按 apps 顺序有几个显示几个
+      "targetModes": ["car"], // 适用的形态数组，当前均为 ["car"]
+      "downloadUrl": "https://cdn.cabinhub.example/apk/kids-story-1.6.0.apk", // 安装包下载地址（供后续真实下载逻辑使用，详情页不展示）
+      "downloadMd5": "", // 安装包 MD5 校验值，留空表示暂无
+      "updateNotes": "新增 20 集冬季主题故事", // 本版本更新说明
+      "installed": false, // 示例初始「已安装」状态（演示用，真实状态以本机为准）
+      "updateAvailable": false // 示例初始「可更新」状态（演示用，真实状态以本机为准）
     },
     {
-      "id": "kids-draw",
-      "name": "涂鸦画板",
-      "packageName": "com.cabinhub.kids.draw",
-      "category": "kids",
-      "developer": "Little Cabin",
-      "version": "1.1.3",
-      "versionCode": 113,
-      "sizeMB": 26,
-      "rating": 4.3,
-      "installs": "95万",
-      "updatedAt": "2026-11-20",
-      "iconText": "画板",
-      "iconUrl": "",
-      "iconGradient": "linear-gradient(135deg, #7bc96f, #f2d16b)",
-      "bannerUrl": "",
-      "screenshots": [],
-      "tagline": "后排座椅上的轻松涂色",
-      "description": "大按钮、粗笔触的简笔画板，支持触屏与遥控器选色，作品可保存到本地相册。",
-      "highlights": [
-        "粗笔触",
-        "遥控器选色",
-        "本地保存"
-      ],
-      "permissions": [
-        "存储"
-      ],
-      "showInHomeRecommend": false,
-      "targetModes": [
-        "car"
-      ],
-      "downloadUrl": "https://cdn.cabinhub.example/apk/kids-draw-1.1.3.apk",
-      "downloadMd5": "",
-      "updateNotes": "新增 6 套涂色模板",
-      "installed": false,
-      "updateAvailable": false
+      "id": "kids-draw", // 应用唯一标识，路由与推荐 / 大图都引用它
+      "name": "涂鸦画板", // 应用显示名
+      "packageName": "com.cabinhub.kids.draw", // 应用真实 Android 包名（安装 / 跳转使用）
+      "category": "kids", // 所属分类 id，对应 categories[].id
+      "developer": "Little Cabin", // 开发者 / 发行方名称，详情页展示
+      "version": "1.1.3", // 版本号展示
+      "versionCode": 113, // 版本整数码，用于判断是否有新版本
+      "sizeMB": 26, // 安装包大小（MB）
+      "rating": 4.3, // 评分（0~5）
+      "installs": "95万", // 安装量文案
+      "updatedAt": "2026-11-20", // 应用更新日期 YYYY-MM-DD，首页「最近更新」按此倒序排列
+      "iconText": "画板", // 无图标时的文字缩写占位
+      "iconUrl": "", // 应用图标地址，留空显示文字缩写
+      "iconGradient": "linear-gradient(135deg, #7bc96f, #f2d16b)", // 无图标时占位背景的 CSS 渐变
+      "bannerUrl": "", // 详情页横幅图地址，留空使用渐变占位
+      "screenshots": [], // 详情页截图地址数组
+      "tagline": "后排座椅上的轻松涂色", // 一句话简介（卡片上显示）
+      "description": "大按钮、粗笔触的简笔画板，支持触屏与遥控器选色，作品可保存到本地相册。", // 完整简介（详情页显示）
+      "highlights": ["粗笔触", "遥控器选色", "本地保存"], // 应用亮点标签数组
+      "permissions": ["存储"], // 权限说明数组
+      "showInHomeRecommend": false, // 是否在首页「为你推荐」显示：true 才显示，按 apps 顺序有几个显示几个
+      "targetModes": ["car"], // 适用的形态数组，当前均为 ["car"]
+      "downloadUrl": "https://cdn.cabinhub.example/apk/kids-draw-1.1.3.apk", // 安装包下载地址（供后续真实下载逻辑使用，详情页不展示）
+      "downloadMd5": "", // 安装包 MD5 校验值，留空表示暂无
+      "updateNotes": "新增 6 套涂色模板", // 本版本更新说明
+      "installed": false, // 示例初始「已安装」状态（演示用，真实状态以本机为准）
+      "updateAvailable": false // 示例初始「可更新」状态（演示用，真实状态以本机为准）
     },
     {
-      "id": "life-voice",
-      "name": "快捷口令",
-      "packageName": "com.cabinhub.life.voice",
-      "category": "life",
-      "developer": "CabinHub Auto",
-      "version": "2.8.0",
-      "versionCode": 280,
-      "sizeMB": 37,
-      "rating": 4.7,
-      "installs": "620万",
-      "updatedAt": "2026-12-24",
-      "iconText": "口令",
-      "iconUrl": "",
-      "iconGradient": "linear-gradient(135deg, #3b82c4, #8f6ee8)",
-      "bannerUrl": "",
-      "screenshots": [],
-      "tagline": "自定义一句话触发组合操作",
-      "description": "把常用动作组合成一句口令，例如「回家」同时触发导航、空调与音乐，减少逐级菜单操作。",
-      "highlights": [
-        "场景联动",
-        "自定义口令",
-        "离线唤醒"
-      ],
-      "permissions": [
-        "麦克风",
-        "车辆数据",
-        "网络连接"
-      ],
-      "showInHomeRecommend": false,
-      "targetModes": [
-        "car"
-      ],
-      "downloadUrl": "https://cdn.cabinhub.example/apk/life-voice-2.8.0.apk",
-      "downloadMd5": "",
-      "updateNotes": "降低离线唤醒误触发率",
-      "installed": true,
-      "updateAvailable": false
+      "id": "life-voice", // 应用唯一标识，路由与推荐 / 大图都引用它
+      "name": "快捷口令", // 应用显示名
+      "packageName": "com.cabinhub.life.voice", // 应用真实 Android 包名（安装 / 跳转使用）
+      "category": "life", // 所属分类 id，对应 categories[].id
+      "developer": "CabinHub Auto", // 开发者 / 发行方名称，详情页展示
+      "version": "2.8.0", // 版本号展示
+      "versionCode": 280, // 版本整数码，用于判断是否有新版本
+      "sizeMB": 37, // 安装包大小（MB）
+      "rating": 4.7, // 评分（0~5）
+      "installs": "620万", // 安装量文案
+      "updatedAt": "2026-12-24", // 应用更新日期 YYYY-MM-DD，首页「最近更新」按此倒序排列
+      "iconText": "口令", // 无图标时的文字缩写占位
+      "iconUrl": "", // 应用图标地址，留空显示文字缩写
+      "iconGradient": "linear-gradient(135deg, #3b82c4, #8f6ee8)", // 无图标时占位背景的 CSS 渐变
+      "bannerUrl": "", // 详情页横幅图地址，留空使用渐变占位
+      "screenshots": [], // 详情页截图地址数组
+      "tagline": "自定义一句话触发组合操作", // 一句话简介（卡片上显示）
+      "description": "把常用动作组合成一句口令，例如「回家」同时触发导航、空调与音乐，减少逐级菜单操作。", // 完整简介（详情页显示）
+      "highlights": ["场景联动", "自定义口令", "离线唤醒"], // 应用亮点标签数组
+      "permissions": ["麦克风", "车辆数据", "网络连接"], // 权限说明数组
+      "showInHomeRecommend": false, // 是否在首页「为你推荐」显示：true 才显示，按 apps 顺序有几个显示几个
+      "targetModes": ["car"], // 适用的形态数组，当前均为 ["car"]
+      "downloadUrl": "https://cdn.cabinhub.example/apk/life-voice-2.8.0.apk", // 安装包下载地址（供后续真实下载逻辑使用，详情页不展示）
+      "downloadMd5": "", // 安装包 MD5 校验值，留空表示暂无
+      "updateNotes": "降低离线唤醒误触发率", // 本版本更新说明
+      "installed": true, // 示例初始「已安装」状态（演示用，真实状态以本机为准）
+      "updateAvailable": false // 示例初始「可更新」状态（演示用，真实状态以本机为准）
     },
     {
-      "id": "media-audiobook",
-      "name": "有声书架",
-      "packageName": "com.cabinhub.media.audiobook",
-      "category": "media",
-      "developer": "PageSound",
-      "version": "3.0.5",
-      "versionCode": 305,
-      "sizeMB": 44,
-      "rating": 4.6,
-      "installs": "380万",
-      "updatedAt": "2026-12-08",
-      "iconText": "书架",
-      "iconUrl": "",
-      "iconGradient": "linear-gradient(135deg, #8c6b4f, #d9b382)",
-      "bannerUrl": "",
-      "screenshots": [],
-      "tagline": "通勤路上的长篇有声书",
-      "description": "支持按章节续播、倍速播放与睡眠定时，书城内容可离线缓存，适合信号不稳定路段。",
-      "highlights": [
-        "断点续播",
-        "倍速播放",
-        "离线缓存"
-      ],
-      "permissions": [
-        "存储",
-        "网络连接"
-      ],
-      "showInHomeRecommend": false,
-      "targetModes": [
-        "car"
-      ],
-      "downloadUrl": "https://cdn.cabinhub.example/apk/media-audiobook-3.0.5.apk",
-      "downloadMd5": "",
-      "updateNotes": "新增按章节自动续播",
-      "installed": false,
-      "updateAvailable": false
+      "id": "media-audiobook", // 应用唯一标识，路由与推荐 / 大图都引用它
+      "name": "有声书架", // 应用显示名
+      "packageName": "com.cabinhub.media.audiobook", // 应用真实 Android 包名（安装 / 跳转使用）
+      "category": "media", // 所属分类 id，对应 categories[].id
+      "developer": "PageSound", // 开发者 / 发行方名称，详情页展示
+      "version": "3.0.5", // 版本号展示
+      "versionCode": 305, // 版本整数码，用于判断是否有新版本
+      "sizeMB": 44, // 安装包大小（MB）
+      "rating": 4.6, // 评分（0~5）
+      "installs": "380万", // 安装量文案
+      "updatedAt": "2026-12-08", // 应用更新日期 YYYY-MM-DD，首页「最近更新」按此倒序排列
+      "iconText": "书架", // 无图标时的文字缩写占位
+      "iconUrl": "", // 应用图标地址，留空显示文字缩写
+      "iconGradient": "linear-gradient(135deg, #8c6b4f, #d9b382)", // 无图标时占位背景的 CSS 渐变
+      "bannerUrl": "", // 详情页横幅图地址，留空使用渐变占位
+      "screenshots": [], // 详情页截图地址数组
+      "tagline": "通勤路上的长篇有声书", // 一句话简介（卡片上显示）
+      "description": "支持按章节续播、倍速播放与睡眠定时，书城内容可离线缓存，适合信号不稳定路段。", // 完整简介（详情页显示）
+      "highlights": ["断点续播", "倍速播放", "离线缓存"], // 应用亮点标签数组
+      "permissions": ["存储", "网络连接"], // 权限说明数组
+      "showInHomeRecommend": false, // 是否在首页「为你推荐」显示：true 才显示，按 apps 顺序有几个显示几个
+      "targetModes": ["car"], // 适用的形态数组，当前均为 ["car"]
+      "downloadUrl": "https://cdn.cabinhub.example/apk/media-audiobook-3.0.5.apk", // 安装包下载地址（供后续真实下载逻辑使用，详情页不展示）
+      "downloadMd5": "", // 安装包 MD5 校验值，留空表示暂无
+      "updateNotes": "新增按章节自动续播", // 本版本更新说明
+      "installed": false, // 示例初始「已安装」状态（演示用，真实状态以本机为准）
+      "updateAvailable": false // 示例初始「可更新」状态（演示用，真实状态以本机为准）
     },
     {
-      "id": "vehicle-safety",
-      "name": "安全中心",
-      "packageName": "com.cabinhub.vehicle.safety",
-      "category": "vehicle",
-      "developer": "CabinHub Auto",
-      "version": "1.5.0",
-      "versionCode": 150,
-      "sizeMB": 31,
-      "rating": 4.8,
-      "installs": "740万",
-      "updatedAt": "2026-12-26",
-      "iconText": "安全",
-      "iconUrl": "",
-      "iconGradient": "linear-gradient(135deg, #2d8f8a, #5fc9c2)",
-      "bannerUrl": "",
-      "screenshots": [],
-      "tagline": "碰撞求助与道路救援入口",
-      "description": "集成紧急联系人、道路救援与故障码自查，界面在驾驶状态下保持极低操作深度。",
-      "highlights": [
-        "一键救援",
-        "故障码解读",
-        "紧急联系人"
-      ],
-      "permissions": [
-        "位置信息",
-        "车辆数据",
-        "电话",
-        "网络连接"
-      ],
-      "showInHomeRecommend": false,
-      "targetModes": [
-        "car"
-      ],
-      "downloadUrl": "https://cdn.cabinhub.example/apk/vehicle-safety-1.5.0.apk",
-      "downloadMd5": "",
-      "updateNotes": "优化故障码离线解读库",
-      "installed": true,
-      "updateAvailable": true
+      "id": "vehicle-safety", // 应用唯一标识，路由与推荐 / 大图都引用它
+      "name": "安全中心", // 应用显示名
+      "packageName": "com.cabinhub.vehicle.safety", // 应用真实 Android 包名（安装 / 跳转使用）
+      "category": "vehicle", // 所属分类 id，对应 categories[].id
+      "developer": "CabinHub Auto", // 开发者 / 发行方名称，详情页展示
+      "version": "1.5.0", // 版本号展示
+      "versionCode": 150, // 版本整数码，用于判断是否有新版本
+      "sizeMB": 31, // 安装包大小（MB）
+      "rating": 4.8, // 评分（0~5）
+      "installs": "740万", // 安装量文案
+      "updatedAt": "2026-12-26", // 应用更新日期 YYYY-MM-DD，首页「最近更新」按此倒序排列
+      "iconText": "安全", // 无图标时的文字缩写占位
+      "iconUrl": "", // 应用图标地址，留空显示文字缩写
+      "iconGradient": "linear-gradient(135deg, #2d8f8a, #5fc9c2)", // 无图标时占位背景的 CSS 渐变
+      "bannerUrl": "", // 详情页横幅图地址，留空使用渐变占位
+      "screenshots": [], // 详情页截图地址数组
+      "tagline": "碰撞求助与道路救援入口", // 一句话简介（卡片上显示）
+      "description": "集成紧急联系人、道路救援与故障码自查，界面在驾驶状态下保持极低操作深度。", // 完整简介（详情页显示）
+      "highlights": ["一键救援", "故障码解读", "紧急联系人"], // 应用亮点标签数组
+      "permissions": ["位置信息", "车辆数据", "电话", "网络连接"], // 权限说明数组
+      "showInHomeRecommend": false, // 是否在首页「为你推荐」显示：true 才显示，按 apps 顺序有几个显示几个
+      "targetModes": ["car"], // 适用的形态数组，当前均为 ["car"]
+      "downloadUrl": "https://cdn.cabinhub.example/apk/vehicle-safety-1.5.0.apk", // 安装包下载地址（供后续真实下载逻辑使用，详情页不展示）
+      "downloadMd5": "", // 安装包 MD5 校验值，留空表示暂无
+      "updateNotes": "优化故障码离线解读库", // 本版本更新说明
+      "installed": true, // 示例初始「已安装」状态（演示用，真实状态以本机为准）
+      "updateAvailable": true // 示例初始「可更新」状态（演示用，真实状态以本机为准）
     },
     {
-      "id": "life-news",
-      "name": "大屏简报",
-      "packageName": "com.cabinhub.life.brief",
-      "category": "life",
-      "developer": "Brief Desk",
-      "version": "2.2.0",
-      "versionCode": 220,
-      "sizeMB": 24,
-      "rating": 4.4,
-      "installs": "510万",
-      "updatedAt": "2026-12-19",
-      "iconText": "简报",
-      "iconUrl": "",
-      "iconGradient": "linear-gradient(135deg, #4d6fa8, #7fb8d8)",
-      "bannerUrl": "",
-      "screenshots": [],
-      "tagline": "适合大屏阅读的早晚简报",
-      "description": "以卡片式呈现天气、路况与要闻，字体与间距针对 TV 与车机远距离观看优化。",
-      "highlights": [
-        "大字排版",
-        "早晚播报",
-        "路况摘要"
-      ],
-      "permissions": [
-        "网络连接",
-        "位置信息"
-      ],
-      "showInHomeRecommend": false,
-      "targetModes": [
-        "car"
-      ],
-      "downloadUrl": "https://cdn.cabinhub.example/apk/life-news-2.2.0.apk",
-      "downloadMd5": "",
-      "updateNotes": "新增早高峰路况摘要",
-      "installed": false,
-      "updateAvailable": false
+      "id": "life-news", // 应用唯一标识，路由与推荐 / 大图都引用它
+      "name": "大屏简报", // 应用显示名
+      "packageName": "com.cabinhub.life.brief", // 应用真实 Android 包名（安装 / 跳转使用）
+      "category": "life", // 所属分类 id，对应 categories[].id
+      "developer": "Brief Desk", // 开发者 / 发行方名称，详情页展示
+      "version": "2.2.0", // 版本号展示
+      "versionCode": 220, // 版本整数码，用于判断是否有新版本
+      "sizeMB": 24, // 安装包大小（MB）
+      "rating": 4.4, // 评分（0~5）
+      "installs": "510万", // 安装量文案
+      "updatedAt": "2026-12-19", // 应用更新日期 YYYY-MM-DD，首页「最近更新」按此倒序排列
+      "iconText": "简报", // 无图标时的文字缩写占位
+      "iconUrl": "", // 应用图标地址，留空显示文字缩写
+      "iconGradient": "linear-gradient(135deg, #4d6fa8, #7fb8d8)", // 无图标时占位背景的 CSS 渐变
+      "bannerUrl": "", // 详情页横幅图地址，留空使用渐变占位
+      "screenshots": [], // 详情页截图地址数组
+      "tagline": "适合大屏阅读的早晚简报", // 一句话简介（卡片上显示）
+      "description": "以卡片式呈现天气、路况与要闻，字体与间距针对 TV 与车机远距离观看优化。", // 完整简介（详情页显示）
+      "highlights": ["大字排版", "早晚播报", "路况摘要"], // 应用亮点标签数组
+      "permissions": ["网络连接", "位置信息"], // 权限说明数组
+      "showInHomeRecommend": false, // 是否在首页「为你推荐」显示：true 才显示，按 apps 顺序有几个显示几个
+      "targetModes": ["car"], // 适用的形态数组，当前均为 ["car"]
+      "downloadUrl": "https://cdn.cabinhub.example/apk/life-news-2.2.0.apk", // 安装包下载地址（供后续真实下载逻辑使用，详情页不展示）
+      "downloadMd5": "", // 安装包 MD5 校验值，留空表示暂无
+      "updateNotes": "新增早高峰路况摘要", // 本版本更新说明
+      "installed": false, // 示例初始「已安装」状态（演示用，真实状态以本机为准）
+      "updateAvailable": false // 示例初始「可更新」状态（演示用，真实状态以本机为准）
     }
   ]
 }
