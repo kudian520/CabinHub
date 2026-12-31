@@ -112,6 +112,14 @@
       "subtitle": "",
       "bannerUrl": "",
       "primaryAction": "auto"
+    },
+    {
+      "appId": "life-voice",
+      "kicker": "舱集精选",
+      "title": "口令",
+      "subtitle": "",
+      "bannerUrl": "",
+      "primaryAction": "auto"
     }
   ],
   "categories": [
