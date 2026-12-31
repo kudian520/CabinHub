@@ -45,7 +45,7 @@ src/
   styles/                    # 主题令牌与布局样式
 platform/android-tv/         # Android WebView 原生壳（含 MainActivity、FileProvider）
 scripts/version-sync.mjs     # 版本号同步与 versionCode 派生
-config-editor.html           # 单文件可视化配置编辑器（读取/表单/JSONC/下载）
+config-editor.html           # 单文件可视化配置编辑器（读取/表单/JSONC/GitHub 直连保存）
 build-release.bat            # Windows 一键打包脚本
 docs/screenshots/            # README 示例图
 ```
@@ -65,7 +65,7 @@ https://gh-proxy.com/https://raw.githubusercontent.com/kudian520/CabinHub/main/c
 
 回退顺序：`ghproxy.net` 代理 → `raw.githubusercontent.com` 直连。
 
-修改配置的流程：编辑 `config/cabinhub-config.json`（可用 `config-editor.html` 辅助编辑并下载）→ 提交到 GitHub `main` → 重开 APP 即生效。注意代理节点对 raw 文件通常有约 60 秒 CDN 缓存，刚提交后主代理可能短暂返回旧内容，稍候自动刷新。
+修改配置的流程：打开 `config-editor.html` 读取线上配置 → 在表单或 JSON 源码页编辑 → 填入具备 `Contents: read and write` 权限的 GitHub PAT 后点「保存到 GitHub」直接提交到 `main`（也可下载 JSON 后手动提交，或点「GitHub 网页编辑」）→ 重开 APP 即生效。Token 仅存本机浏览器，不打包进 APK；API 节点默认走国内代理，可一键切为直连。注意代理节点对 raw 文件通常有约 60 秒 CDN 缓存，刚提交后主代理可能短暂返回旧内容，稍候自动刷新。
 
 ## 构建与发布
 

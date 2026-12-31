@@ -309,44 +309,51 @@ button { cursor: pointer; }
     <button class="btn" id="btn-load">读取线上配置</button>
     <button class="btn" id="btn-import">导入本地文件</button>
     <button class="btn" id="btn-download">下载 JSON</button>
-    <button class="btn btn-primary" id="btn-save">保存到 KStore</button>
+    <button class="btn" id="btn-github-web">GitHub 网页编辑</button>
+    <button class="btn btn-primary" id="btn-save">保存到 GitHub</button>
   </div>
 </header>
 
 <section class="conn">
   <div class="conn-head">
-    <span>连接设置</span>
+    <span>GitHub 连接设置</span>
     <button class="btn btn-sm conn-toggle" id="btn-toggle-conn">收起</button>
   </div>
   <div class="conn-grid" id="conn-grid">
     <div class="conn-item">
-      <label>配置直链（APP 读取地址）</label>
+      <label>配置读取地址（APP 实际读取，可走代理）</label>
       <input type="text" id="cfg-url" />
     </div>
     <div class="conn-item">
-      <label>KStore access_token（uid-token，仅存本机）</label>
-      <input type="text" id="cfg-token" placeholder="例如：20495-你的令牌" />
+      <label>GitHub 仓库（owner/repo）</label>
+      <input type="text" id="cfg-repo" value="kudian520/CabinHub" />
     </div>
     <div class="conn-item">
-      <label>目标目录 ID（根目录填 0）</label>
-      <input type="text" id="cfg-parent" value="0" />
+      <label>分支</label>
+      <input type="text" id="cfg-branch" value="main" />
     </div>
     <div class="conn-item">
-      <label>文件名</label>
-      <input type="text" id="cfg-name" value="cabinhub-config.json" />
+      <label>仓库内文件路径</label>
+      <input type="text" id="cfg-path" value="config/cabinhub-config.json" />
     </div>
     <div class="conn-item">
-      <label>上传节点</label>
-      <input type="text" id="cfg-upload" value="https://upload.kstore.space" />
+      <label>GitHub API 节点</label>
+      <input type="text" id="cfg-api" value="https://gh-proxy.com/https://api.github.com" />
     </div>
     <div class="conn-item">
-      <label>API 节点</label>
-      <input type="text" id="cfg-api" value="https://api.kstore.space" />
+      <label>Personal Access Token（仅存本机，不进 APK）</label>
+      <input type="password" id="cfg-token" placeholder="ghp_... 或 github_pat_..." autocomplete="off" />
+    </div>
+    <div class="conn-item">
+      <label>提交说明（可选）</label>
+      <input type="text" id="cfg-message" value="更新舱集配置" />
     </div>
   </div>
   <div class="conn-note" id="conn-note">
-    access_token 在 KStore「API 管理平台」获取，格式 <code>uid-token</code>；必须与该直链所属账号一致。保存流程为「上传文件 → 移动覆盖同名文件 → 开启直链」，不会改变 APP 的读取地址。
-    <button class="btn btn-sm" id="btn-test-api" style="margin-left:8px">测试 API 与目录</button>
+    读取走上方代理地址（与 APP 一致，可能有约 60 秒 CDN 缓存）；保存通过 GitHub Contents API 提交到仓库，需具备 <code>Contents: read and write</code> 权限的 PAT，仅存本机浏览器、不进 APK。默认 API 走国内代理；若介意 token 经过第三方代理且本机可直连，可切为 <code>https://api.github.com</code>。
+    <button class="btn btn-sm" id="btn-api-direct" style="margin-left:8px">切为直连</button>
+    <button class="btn btn-sm" id="btn-api-proxy" style="margin-left:4px">切为代理</button>
+    <button class="btn btn-sm" id="btn-test-api" style="margin-left:4px">测试连接与权限</button>
   </div>
 </section>
 
@@ -369,23 +376,24 @@ button { cursor: pointer; }
 
 const DEFAULTS = {
   url: 'https://gh-proxy.com/https://raw.githubusercontent.com/kudian520/CabinHub/main/config/cabinhub-config.json',
+  repo: 'kudian520/CabinHub',
+  branch: 'main',
+  path: 'config/cabinhub-config.json',
+  api: 'https://gh-proxy.com/https://api.github.com',
   token: '',
-  parent: '0',
-  name: 'cabinhub-config.json',
-  upload: 'https://upload.kstore.space',
-  api: 'https://api.kstore.space',
+  message: '更新舱集配置',
 };
 
-const LS_KEY = 'CabinHub.configEditor.v1';
+const LS_KEY = 'CabinHub.configEditor.v2';
 const TABS = [
   { id: 'meta', label: '品牌与全局' },
   { id: 'home', label: '首页区块', count: () => cfg.home?.sections?.length || 0 },
   { id: 'featured', label: '首页轮播', count: () => cfg.featured?.length || 0 },
   { id: 'categories', label: '分类', count: () => cfg.categories?.length || 0 },
   { id: 'apps', label: '应用列表', count: () => cfg.apps?.length || 0 },
-  { id: 'extras', label: '搜索与提示' },
-  { id: 'update', label: '版本更新' },
-  { id: 'api', label: 'API 与日志' },
+  { id: 'extras', label: '搜索与导航' },
+  { id: 'update', label: '更新与发布' },
+  { id: 'api', label: 'GitHub 与日志' },
   { id: 'source', label: 'JSON 源码' },
 ];
 
@@ -447,14 +455,42 @@ function stableJson(v) {
   return JSON.stringify(v);
 }
 
-/** access_token 规则为 uid-token，直链 /download/{uid}/... 中的数字同样是 uid */
-function uidFromToken(token) {
-  const m = String(token || '').match(/^(\d+)-/);
-  return m ? m[1] : '';
+/** UTF-8 文本与 GitHub Contents API 所需 Base64 互转（正确保留中文与 // 注释） */
+function utf8ToBase64(text) {
+  const bytes = new TextEncoder().encode(text);
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
 }
-function uidFromUrl(url) {
-  const m = String(url || '').match(/\/download\/(\d+)\//);
-  return m ? m[1] : '';
+function base64ToUtf8(b64) {
+  const bin = atob(String(b64 || '').replace(/\s/g, ''));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+/** 组装 GitHub Contents API 地址 */
+function githubContentUrl(c) {
+  const api = c.api.replace(/\/+$/, '');
+  const [owner, repo] = c.repo.split('/');
+  const segments = c.path.replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/');
+  return `${api}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${segments}`;
+}
+function githubHeaders(c) {
+  return {
+    Authorization: `Bearer ${c.token}`,
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+}
+function githubWebUrl(c) {
+  return `https://github.com/${c.repo}/edit/${encodeURIComponent(c.branch)}/${c.path.replace(/^\/+/, '')}`;
+}
+function releasesUrl(c) {
+  return `https://github.com/${c.repo}/releases`;
 }
 
 function setByPath(path, value) {
@@ -475,20 +511,20 @@ function getByPath(path) {
 function conn() {
   return {
     url: $('cfg-url').value.trim(),
+    repo: $('cfg-repo').value.trim().replace(/^\/+|\/+$/g, ''),
+    branch: $('cfg-branch').value.trim() || 'main',
+    path: $('cfg-path').value.trim().replace(/^\/+/, '') || 'config/cabinhub-config.json',
+    api: $('cfg-api').value.trim().replace(/\/+$/, '') || DEFAULTS.api,
     token: $('cfg-token').value.trim(),
-    parent: $('cfg-parent').value.trim() || '0',
-    name: $('cfg-name').value.trim() || 'cabinhub-config.json',
-    upload: $('cfg-upload').value.trim().replace(/\/+$/, ''),
-    api: $('cfg-api').value.trim().replace(/\/+$/, ''),
+    message: $('cfg-message').value.trim() || '更新舱集配置',
   };
 }
 
 function saveConn() {
   try {
-    localStorage.setItem(LS_KEY, JSON.stringify({
-      url: $('cfg-url').value, token: $('cfg-token').value, parent: $('cfg-parent').value,
-      name: $('cfg-name').value, upload: $('cfg-upload').value, api: $('cfg-api').value,
-    }));
+    const data = {};
+    for (const k of Object.keys(DEFAULTS)) data[k] = $(`cfg-${k}`).value;
+    localStorage.setItem(LS_KEY, JSON.stringify(data));
   } catch { /* 忽略本地存储受限 */ }
 }
 
@@ -722,7 +758,7 @@ function renderFeatured() {
   return `
     <div class="page-head"><div>
       <h1 class="page-title">首页轮播</h1>
-      <p class="page-desc">featured 多于 1 条即形成 Hero 轮播，appId 必须是应用列表中的真实 ID</p>
+      <p class="page-desc">featured 多于 1 条即形成 Hero 轮播，appId 必须是应用列表中的真实 ID；轮播只展示「查看详情」按钮</p>
     </div></div>
     ${listEditor('featured', '轮播幻灯片', [
       { key: 'appId', label: '关联应用 ID', type: 'select', options: appOptions },
@@ -730,8 +766,7 @@ function renderFeatured() {
       { key: 'title', label: '主标题' },
       { key: 'subtitle', label: '副标题', span: true },
       { key: 'bannerUrl', label: '横幅图片地址', span: true },
-      { key: 'primaryAction', label: '主按钮动作', placeholder: 'auto' },
-    ], () => ({ appId: cfg.apps?.[0]?.id || '', kicker: '舱集精选', title: '', subtitle: '', bannerUrl: '', primaryAction: 'auto' }), {
+    ], () => ({ appId: cfg.apps?.[0]?.id || '', kicker: '舱集精选', title: '', subtitle: '', bannerUrl: '' }), {
       itemTitle: (it) => it.title || it.appId || '未命名轮播',
       itemMeta: (it) => it.appId || '',
     })}`;
@@ -835,10 +870,6 @@ function renderApps() {
 }
 
 function renderExtras() {
-  const hintFields = [
-    { key: 'key', label: '按键提示' },
-    { key: 'action', label: '动作说明' },
-  ];
   const navFields = [
     { key: 'id', label: '导航 ID' },
     { key: 'label', label: '显示名称' },
@@ -846,8 +877,8 @@ function renderExtras() {
   ];
   return `
     <div class="page-head"><div>
-      <h1 class="page-title">搜索与提示</h1>
-      <p class="page-desc">热词、底部键帽提示与顶部导航文案</p>
+      <h1 class="page-title">搜索与导航</h1>
+      <p class="page-desc">搜索页热词与顶部导航文案；遥控器按键提示已在 APP 中停用</p>
     </div></div>
     <section class="card">
       <h2 class="card-title">搜索热词 <span class="sub">searchHotWords</span></h2>
@@ -855,10 +886,6 @@ function renderExtras() {
         type: 'textarea', span: true, rows: 3, 'data-kind': 'list',
       })}
     </section>
-    ${listEditor('remoteHints', '遥控器按键提示', hintFields, () => ({ key: '', action: '' }), {
-      itemTitle: (it) => it.key || '按键',
-      itemMeta: (it) => it.action || '',
-    })}
     ${listEditor('navigation', '顶部导航', navFields, () => ({ id: '', label: '', route: 'home' }), {
       itemTitle: (it) => it.label || it.id || '导航项',
       itemMeta: (it) => it.route || '',
@@ -866,35 +893,45 @@ function renderExtras() {
 }
 
 function renderUpdate() {
+  const c = conn();
   return `
     <div class="page-head"><div>
-      <h1 class="page-title">APP 自身版本更新</h1>
-      <p class="page-desc">设置页「检查更新」读取此节点；版本号高于当前 APK 时弹窗提示</p>
-    </div></div>
+      <h1 class="page-title">更新与发布</h1>
+      <p class="page-desc">APP 自身在线更新由 GitHub Releases 驱动，此处仅作兼容字段维护</p>
+    </div>
+    <button class="btn" id="btn-open-releases">打开 Releases</button></div>
     <section class="card">
-      <h2 class="card-title">appUpdate</h2>
+      <h2 class="card-title">在线更新机制 <span class="sub">GitHub Releases API</span></h2>
+      <div class="source-note">
+        APP 冷启动读取 <code>releases/latest</code> 检查更新，支持忽略此版本、红点提示与 APK 下载安装；发新版时提升 <code>config/cabinhub-config.json</code> 中的 <code>meta.version</code>，打包后创建对应 Release 并上传 APK 即可。
+        下方 <code>appUpdate</code> 节点仅保留兼容，不再参与更新判断。
+      </div>
+    </section>
+    <section class="card">
+      <h2 class="card-title">appUpdate（兼容保留）</h2>
       <div class="form-grid">
-        ${field('appUpdate.version', '最新版本号', { hint: '例如 0.2.1，留空则按 meta.version 比较' })}
-        ${field('appUpdate.downloadUrl', '最新版 APK 下载地址', { span: true, hint: '留空时只提示新版本，不自动下载' })}
+        ${field('appUpdate.version', '版本号', { hint: '打包时由 scripts/version-sync.mjs 自动同步 meta.version' })}
+        ${field('appUpdate.downloadUrl', 'APK 下载地址', { span: true, hint: '实际下载地址以 Release 资产为准' })}
         ${field('appUpdate.releaseNotes', '更新说明', { type: 'textarea', span: true, rows: 3 })}
       </div>
     </section>`;
 }
 
 function renderApi() {
+  const c = conn();
   return `
     <div class="page-head"><div>
-      <h1 class="page-title">KStore API 与操作日志</h1>
-      <p class="page-desc">远程保存原理、curl 等价命令与最近操作记录</p>
-    </div></div>
+      <h1 class="page-title">GitHub 与日志</h1>
+      <p class="page-desc">直连提交原理、curl 等价命令与最近操作记录</p>
+    </div>
+    <button class="btn" id="btn-open-repo">打开仓库</button></div>
     <section class="card">
-      <h2 class="card-title">远程修改原理 <span class="sub">无需额外服务器</span></h2>
+      <h2 class="card-title">远程保存原理 <span class="sub">无需自建服务器</span></h2>
       <div class="source-note">
-        KStore 没有「原地编辑文件」接口，但支持上传与自动覆盖，因此保存一次配置分三步：<br />
-        1. <code>POST {upload}/upload/{目录ID}?access_token=...</code> 以 multipart 的 <code>file</code> 字段上传新的 <code>cabinhub-config.json</code>；<br />
-        2. <code>POST {api}/api/v1/file/move</code> 带 <code>fileId=新文件ID</code>、<code>dstFileId=目录ID</code>，文档明确「文件移动将自动覆盖」同名文件；<br />
-        3. <code>POST {api}/api/v1/file/direct</code> 带 <code>fileId=新文件ID</code>、<code>isDirect=1</code>，确保公开直链保持开启。<br />
-        由于直链按 <code>/download/用户ID/文件名</code> 访问，只要文件名不变，APP 的配置地址永远不用改。
+        配置随源码存放在 GitHub 仓库 <code>${esc(c.repo)}</code> 的 <code>${esc(c.path)}</code>，APP 经国内代理读取该文件的 raw 直链。保存一次配置只需两步：<br />
+        1. <code>GET {api}/repos/{repo}/contents/{path}?ref={branch}</code> 获取当前文件的 <code>sha</code>；<br />
+        2. <code>PUT</code> 同一地址，提交 <code>message</code>、UTF-8 原文的 Base64 <code>content</code>、<code>sha</code> 与 <code>branch</code>，直接产生一个 commit。<br />
+        提交后通过 API 立即核验内容；代理节点通常有约 60 秒 CDN 缓存，重开 APP 若暂未生效稍候即可，或直接以直连地址核验。Token 仅存本机浏览器，不打包进 APK。
       </div>
     </section>
     <section class="card">
@@ -916,7 +953,7 @@ function renderSource() {
     </div>
     <button class="btn" id="btn-format-source">格式化</button></div>
     <section class="card">
-      <p class="source-note">APP 内置注释剥离器，因此服务器上的文件保留 <code>//</code> 中文注释也没问题；若希望给标准 JSON 解析器用，可点「格式化」输出无注释的纯 JSON。</p>
+      <p class="source-note">APP 内置注释剥离器，因此仓库中的文件保留 <code>//</code> 中文注释也没问题。想保留逐字段中文注释，请直接在此页编辑源码后保存到 GitHub；表单页保存会输出无注释的标准 JSON。</p>
       <textarea class="source-area" id="source-area" spellcheck="false">${esc(text)}</textarea>
     </section>`;
 }
@@ -942,7 +979,6 @@ function render() {
     'home.sections': () => ({ id: 'recent', title: '新区块', subtitle: '', visible: true }),
     'featured': () => ({ appId: cfg.apps?.[0]?.id || '', kicker: '舱集精选', title: '', subtitle: '', bannerUrl: '', primaryAction: 'auto' }),
     'categories': () => ({ id: '', name: '新分类', subtitle: '' }),
-    'remoteHints': () => ({ key: '', action: '' }),
     'navigation': () => ({ id: '', label: '', route: 'home' }),
   });
 
@@ -980,20 +1016,22 @@ function render() {
   }
   if (activeTab === 'api') {
     const c = conn();
+    const contentUrl = githubContentUrl(c);
     $('curl-box').value =
-`FILE="cabinhub-config.json"
-TOKEN="${c.token || '<你的 access_token>'}"
+`TOKEN="${c.token || '<你的 GitHub PAT>'}"
+API="${contentUrl}?ref=${c.branch}"
+FILE="cabinhub-config.json"
 
-# 1. 上传到目录 ${c.parent}
-curl -X POST "${c.upload}/upload/${c.parent}?access_token=\${TOKEN}" -F "file=@\${FILE}"
+# 1. 获取当前文件 sha（新建文件时可跳过）
+SHA=$(curl -sS -H "Authorization: Bearer \${TOKEN}" \\
+  -H "Accept: application/vnd.github+json" "\${API}" | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).sha")
 
-# 2. 用返回 data.id 移动覆盖同名文件（上传本身不覆盖，必须执行此步）
-curl -X POST "${c.api}/api/v1/file/move" \\
-  -d "access_token=\${TOKEN}" -d "fileId=<新文件ID>" -d "dstFileId=${c.parent}"
-
-# 3. 开启直链
-curl -X POST "${c.api}/api/v1/file/direct" \\
-  -d "access_token=\${TOKEN}" -d "fileId=<新文件ID>" -d "isDirect=1"`;
+# 2. 提交更新（content 为 UTF-8 原文的 Base64）
+CONTENT=$(base64 -w0 "\${FILE}")
+curl -X PUT -H "Authorization: Bearer \${TOKEN}" \\
+  -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" \\
+  -d "{\\"message\\":\\"${c.message}\\",\\"content\\":\\"\${CONTENT}\\",\\"sha\\":\\"\${SHA}\\",\\"branch\\":\\"${c.branch}\\"}" \\
+  "${contentUrl}"`;
   }
 }
 
@@ -1001,7 +1039,7 @@ curl -X POST "${c.api}/api/v1/file/direct" \\
 
 function setBusy(flag, text) {
   busy = flag;
-  ['btn-load', 'btn-save', 'btn-download', 'btn-import', 'btn-test-api'].forEach((id) => {
+  ['btn-load', 'btn-save', 'btn-download', 'btn-import', 'btn-test-api', 'btn-github-web'].forEach((id) => {
     const el = $(id); if (el) el.disabled = flag;
   });
   status(text || (flag ? '处理中…' : '准备就绪'), flag ? 'busy' : 'ok');
@@ -1032,46 +1070,37 @@ async function loadRemote() {
   }
 }
 
-function postForm(url, params) {
-  const body = new URLSearchParams();
-  for (const [k, v] of Object.entries(params)) body.append(k, String(v));
-  return fetch(url, { method: 'POST', body }).then(async (res) => {
-    let data;
-    try { data = await res.json(); } catch { throw new Error(`HTTP ${res.status} 返回非 JSON`); }
-    if (!res.ok || data.status !== 200) {
-      throw new Error(data.msg || data.message || `HTTP ${res.status}`);
-    }
-    return data;
-  });
-}
-
 function exportText() {
   if (activeTab === 'source' && sourceEdited) return rawSource;
   return JSON.stringify(cfg, null, 2) + '\n';
 }
 
-async function saveToKStore() {
+async function githubFetch(url, c, options = {}) {
+  const res = await fetch(url, {
+    ...options,
+    headers: { ...githubHeaders(c), ...(options.headers || {}) },
+    cache: 'no-store',
+  });
+  let data = null;
+  try { data = await res.json(); } catch { /* 允许非 JSON 错误体 */ }
+  if (!res.ok) {
+    const detail = data?.message ? `：${data.message}` : '';
+    throw new Error(`HTTP ${res.status}${detail}`);
+  }
+  return data;
+}
+
+async function saveToGitHub() {
   const c = conn();
   if (!c.token) {
-    setBusy(false, '请先填写 KStore access_token');
-    log('未填写 access_token，无法调用上传接口', 'err');
-    activeTab = 'api'; render();
+    setBusy(false, '请先填写 GitHub Personal Access Token');
+    log('未填写 PAT，无法提交到 GitHub；也可点「GitHub 网页编辑」手动提交', 'err');
     $('cfg-token')?.focus();
     return;
   }
-  const tokenUid = uidFromToken(c.token);
-  const linkUid = uidFromUrl(c.url);
-  if (!tokenUid) {
-    setBusy(false, 'access_token 格式应为 uid-token');
-    log('access_token 格式不符合 uid-token（例如 20495-xxxxxxxx），请到 KStore「API 管理平台」重新复制', 'err');
-    activeTab = 'api'; render();
-    return;
-  }
-  if (linkUid && tokenUid !== linkUid) {
-    const msg = `token 属于用户 ${tokenUid}，但配置直链属于用户 ${linkUid}：无法覆盖该直链指向的文件。请切换到 uid=${linkUid} 的 KStore 账号获取 token，或改用自己账号的配置文件直链`;
-    setBusy(false, '保存中止：token 与直链账号不一致');
-    log(msg, 'err');
-    activeTab = 'api'; render();
+  if (!/^[\w.-]+\/[\w.-]+$/.test(c.repo)) {
+    setBusy(false, '仓库格式应为 owner/repo');
+    $('cfg-repo')?.focus();
     return;
   }
 
@@ -1082,120 +1111,84 @@ async function saveToKStore() {
   let expectedCfg;
   try { expectedCfg = parseConfig(text); } catch (e) { status('导出内容无效：' + e.message, 'err'); return; }
   const expectedJson = stableJson(expectedCfg);
+  const apiUrl = githubContentUrl(c);
+  const contentBase64 = utf8ToBase64(text);
 
-  setBusy(true, '正在上传到 KStore…');
+  setBusy(true, '正在读取 GitHub 文件信息…');
   try {
-    // 1) 先查目标目录里的旧同名文件，作为覆盖失败时的降级依据
-    let oldFile = null;
+    // 1) 获取当前 sha（文件不存在时 404 表示新建）
+    let sha = undefined;
+    let current = null;
     try {
-      const listRes = await fetch(`${c.api}/api/v1/file/list/${encodeURIComponent(c.parent)}?access_token=${encodeURIComponent(c.token)}`);
-      const listData = await listRes.json();
-      if (listRes.ok && listData.status === 200) {
-        oldFile = (listData.data?.list || []).find((f) => f.name === c.name && f.type === 'file') || null;
-        log(oldFile
-          ? `目标目录已有同名文件：${c.name}（id=${oldFile.id}，直链=${oldFile.direct}）`
-          : `目标目录暂无 ${c.name}，将新建`, 'ok');
-      }
-    } catch (e) { log('列目录跳过：' + e.message, 'busy'); }
-
-    // 2) 上传新文件（注意：上传接口本身不保证覆盖同名文件）
-    const fd = new FormData();
-    fd.append('file', new File([text], c.name, { type: 'application/json' }));
-    const uploadUrl = `${c.upload}/upload/${c.parent}?access_token=${encodeURIComponent(c.token)}`;
-    const upRes = await fetch(uploadUrl, { method: 'POST', body: fd });
-    let upData;
-    try { upData = await upRes.json(); } catch { throw new Error(`上传返回 HTTP ${upRes.status}`); }
-    if (!upRes.ok || upData.status !== 200) throw new Error(upData.msg || `上传失败 HTTP ${upRes.status}`);
-    const fileId = upData.data?.id;
-    if (!fileId) throw new Error('上传成功但未返回文件 ID');
-    log(`上传成功：${c.name}，fileId=${fileId}，parentId=${upData.data.parentId}，size=${upData.data.size}`, 'ok');
-
-    // 3) 无条件执行「移动自动覆盖」：KStore 文档明确只有移动文件才会覆盖同名文件
-    let covered = false;
-    setBusy(true, '正在覆盖目标文件…');
-    try {
-      await postForm(`${c.api}/api/v1/file/move`, {
-        access_token: c.token, fileId, dstFileId: c.parent,
-      });
-      covered = true;
-      log(`移动覆盖成功：fileId=${fileId} → 目录 ${c.parent}`, 'ok');
-    } catch (moveErr) {
-      log('移动覆盖未成功：' + moveErr.message, 'err');
-      if (oldFile && oldFile.id !== fileId) {
-        setBusy(true, '降级：删除旧文件并重命名新文件…');
-        await postForm(`${c.api}/api/v1/file/delete`, {
-          access_token: c.token, fileId: oldFile.id,
-        });
-        log(`已删除旧文件 id=${oldFile.id}`, 'ok');
-        await postForm(`${c.api}/api/v1/file/rename`, {
-          access_token: c.token, fileId, name: c.name,
-        });
-        log(`已将新文件 id=${fileId} 重命名为 ${c.name}`, 'ok');
-        covered = true;
-      } else {
-        throw moveErr;
-      }
+      current = await githubFetch(`${apiUrl}?ref=${encodeURIComponent(c.branch)}&t=${Date.now()}`, c);
+      sha = current.sha;
+      log(`已获取远端文件：${c.path}（sha=${String(sha).slice(0, 8)}，分支 ${c.branch}）`, 'ok');
+    } catch (e) {
+      if (!/HTTP 404/.test(e.message)) throw e;
+      log('远端文件不存在，将新建：' + c.path, 'busy');
     }
 
-    // 4) 确保新文件开启公开直链
-    setBusy(true, '正在确保公开直链…');
-    await postForm(`${c.api}/api/v1/file/direct`, {
-      access_token: c.token, fileId, isDirect: 1,
+    if (current && String(current.content || '').replace(/\s/g, '') === contentBase64) {
+      setBusy(false, '远端内容已一致，无需提交');
+      log('提交跳过：GitHub 上的内容与当前编辑完全一致', 'ok');
+      return;
+    }
+
+    // 2) 直接 PUT 提交commit
+    setBusy(true, '正在提交到 GitHub…');
+    const body = {
+      message: c.message,
+      content: contentBase64,
+      branch: c.branch,
+    };
+    if (sha) body.sha = sha;
+    const result = await githubFetch(apiUrl, c, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
     });
-    log(`直链已开启：fileId=${fileId}，覆盖方式=${covered ? '已执行' : '未确认'}`, 'ok');
+    const commitSha = String(result.commit?.sha || '').slice(0, 8);
+    log(`提交成功：commit ${commitSha || '?'} · ${result.content?.html_url || c.path}`, 'ok');
 
-    // 5) 核验线上内容；不一致时保留当前编辑内容，不用旧配置覆盖页面
-    setBusy(true, '正在核验线上内容…');
-    let verifyText = '';
-    let verifyCfg = null;
-    for (let i = 0; i < 3; i++) {
-      const verify = await fetch(c.url + (c.url.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
-      verifyText = await verify.text();
-      if (!verify.ok) throw new Error(`核验失败 HTTP ${verify.status}`);
-      try { verifyCfg = parseConfig(verifyText); } catch { verifyCfg = null; }
-      if (verifyCfg && stableJson(verifyCfg) === expectedJson) break;
-      if (i < 2) await new Promise((r) => setTimeout(r, 700));
-    }
-    if (!verifyCfg || stableJson(verifyCfg) !== expectedJson) {
-      const line = `线上轮播 ${verifyCfg?.featured?.length ?? '?'} 条，待保存 ${expectedCfg.featured?.length || 0} 条`;
-      setBusy(false, '线上内容仍是旧版，编辑内容已保留');
-      log('核验不一致：' + line, 'err');
-      log('排查：确认 token 属于直链 uid=' + (linkUid || '?') + '、目标目录 ID 为 ' + c.parent + '；若 KStore 节点有缓存，稍等再保存一次', 'err');
+    // 3) 通过 GitHub API 立即核验（不经 CDN 缓存）
+    setBusy(true, '正在核验提交内容…');
+    const verify = await githubFetch(`${apiUrl}?ref=${encodeURIComponent(c.branch)}&t=${Date.now()}`, c);
+    const verifyText = base64ToUtf8(verify.content || '');
+    const verifyCfg = parseConfig(verifyText);
+    if (stableJson(verifyCfg) !== expectedJson) {
+      setBusy(false, '核验不一致，编辑内容已保留');
+      log('核验失败：GitHub 上的内容仍与待保存内容不同，请检查是否有其他提交覆盖了该文件', 'err');
       return;
     }
     rawSource = verifyText;
     cfg = verifyCfg;
     sourceEdited = false;
     render();
-    setBusy(false, '已保存并核验：重开 APP 即生效');
-    log('线上核验通过，配置已生效', 'ok');
+    const keptComments = verifyText.includes('//');
+    setBusy(false, keptComments
+      ? `已提交 GitHub（${commitSha}）并核验通过，重开 APP 即生效`
+      : `已提交 GitHub（${commitSha}）并核验通过；代理可能有约 60 秒缓存`);
+    log('核验通过：中文注释' + (keptComments ? '已保留' : '未保留（表单保存输出标准 JSON）') + '；代理缓存约 60 秒', 'ok');
   } catch (e) {
     setBusy(false, '保存失败：' + e.message);
-    log('保存失败：' + e.message + '（编辑内容已保留，可在「API 与日志」查看等价 curl 命令）', 'err');
+    log('保存失败：' + e.message + '（编辑内容已保留，可在「GitHub 与日志」查看等价 curl 命令）', 'err');
   }
 }
 
 async function testApi() {
   const c = conn();
-  if (!c.token) { status('请先填写 access_token', 'err'); return; }
-  const tokenUid = uidFromToken(c.token);
-  const linkUid = uidFromUrl(c.url);
-  log(`诊断：token uid=${tokenUid || '未知'}，直链 uid=${linkUid || '未知'}，目标目录=${c.parent}`, tokenUid && linkUid && tokenUid !== linkUid ? 'err' : '');
-  if (tokenUid && linkUid && tokenUid !== linkUid) {
-    log('注意：token 与配置直链不属于同一账号，无法覆盖该直链文件', 'err');
-  }
-  setBusy(true, '正在检查 API 与目录…');
+  if (!c.token) { status('请先填写 GitHub Personal Access Token', 'err'); return; }
+  if (!/^[\w.-]+\/[\w.-]+$/.test(c.repo)) { status('仓库格式应为 owner/repo', 'err'); return; }
+  setBusy(true, '正在检查 GitHub 连接与权限…');
   try {
-    const res = await fetch(`${c.api}/api/v1/file/list/${c.parent}?access_token=${encodeURIComponent(c.token)}`);
-    const data = await res.json();
-    if (!res.ok || data.status !== 200) throw new Error(data.msg || `HTTP ${res.status}`);
-    const list = data.data?.list || [];
-    const hit = list.find((f) => f.name === c.name);
-    log(`API 正常：目录 ${c.parent} 共 ${list.length} 项；${hit ? `找到 ${c.name}（id=${hit.id}，直链=${hit.direct}）` : `未找到 ${c.name}`}`, 'ok');
-    setBusy(false, hit ? `API 正常，目标文件 id=${hit.id}` : 'API 正常，但目标目录下未找到同名文件');
+    const user = await githubFetch(`${c.api}/user?t=${Date.now()}`, c);
+    log(`Token 有效：当前用户 ${user.login}`, 'ok');
+    const file = await githubFetch(`${githubContentUrl(c)}?ref=${encodeURIComponent(c.branch)}&t=${Date.now()}`, c);
+    log(`文件可访问：${c.repo}@${c.branch}:${c.path}（sha=${String(file.sha).slice(0, 8)}，size=${file.size} 字节）`, 'ok');
+    setBusy(false, `连接正常：${user.login} · 具备读取权限，可提交更新`);
   } catch (e) {
-    setBusy(false, 'API 检查失败：' + e.message);
-    log('API 检查失败：' + e.message, 'err');
+    setBusy(false, 'GitHub 检查失败：' + e.message);
+    log('GitHub 检查失败：' + e.message + '（若为 401 请检查 token；403/404 请检查仓库权限、分支与文件路径）', 'err');
   }
 }
 
@@ -1204,10 +1197,10 @@ function downloadJson() {
   const blob = new Blob([text], { type: 'application/json;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = conn().name;
+  a.download = conn().path.split('/').pop() || 'cabinhub-config.json';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  status('已下载 ' + conn().name, 'ok');
+  status('已下载 ' + a.download, 'ok');
 }
 
 /* ---------- 事件绑定 ---------- */
@@ -1217,13 +1210,18 @@ $('btn-toggle-conn').addEventListener('click', () => {
   grid.classList.toggle('is-collapsed');
   $('btn-toggle-conn').textContent = grid.classList.contains('is-collapsed') ? '展开' : '收起';
 });
-['url', 'token', 'parent', 'name', 'upload', 'api'].forEach((k) => {
+Object.keys(DEFAULTS).forEach((k) => {
   $(`cfg-${k}`).addEventListener('change', saveConn);
 });
 $('btn-load').addEventListener('click', loadRemote);
-$('btn-save').addEventListener('click', saveToKStore);
+$('btn-save').addEventListener('click', saveToGitHub);
 $('btn-download').addEventListener('click', downloadJson);
 $('btn-test-api').addEventListener('click', testApi);
+$('btn-api-direct').addEventListener('click', () => { $('cfg-api').value = 'https://api.github.com'; saveConn(); status('API 节点已切为直连', 'ok'); });
+$('btn-api-proxy').addEventListener('click', () => { $('cfg-api').value = 'https://gh-proxy.com/https://api.github.com'; saveConn(); status('API 节点已切为国内代理', 'ok'); });
+$('btn-github-web').addEventListener('click', () => window.open(githubWebUrl(conn()), '_blank', 'noopener'));
+$('btn-open-releases').addEventListener('click', () => window.open(releasesUrl(conn()), '_blank', 'noopener'));
+$('btn-open-repo').addEventListener('click', () => window.open(`https://github.com/${conn().repo}`, '_blank', 'noopener'));
 $('btn-import').addEventListener('click', () => $('file-input').click());
 $('file-input').addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
