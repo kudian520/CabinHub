@@ -38,11 +38,15 @@ export const KEYCODE_ACTIONS = Object.freeze({
 export const DATA_CONFIG = Object.freeze({
   // 业务 JSON 的正式来源：GitHub 公开仓库 raw 经国内代理镜像读取。
   // 主节点优先，失败时按 remoteConfigFallbackUrls 顺序回退，保证车机弱网可用。
+  // 备用节点均为实测可完整返回 cabinhub-config.json 的镜像；直连放在最后兜底。
   // 加载器会自动附加时间戳参数绕过 CDN 缓存，提交后重开 APP 即生效。
   // 也可通过 ?config=<url> 或原生壳 Intent extra config_url 临时指定。
   remoteConfigUrl: 'https://gh-proxy.com/https://raw.githubusercontent.com/kudian520/CabinHub/main/config/cabinhub-config.json',
   remoteConfigFallbackUrls: Object.freeze([
+    'https://cdn.gh-proxy.com/https://raw.githubusercontent.com/kudian520/CabinHub/main/config/cabinhub-config.json',
+    'https://gh-proxy.at9.net/https://raw.githubusercontent.com/kudian520/CabinHub/main/config/cabinhub-config.json',
     'https://ghproxy.net/https://raw.githubusercontent.com/kudian520/CabinHub/main/config/cabinhub-config.json',
+    'https://ghfast.top/https://raw.githubusercontent.com/kudian520/CabinHub/main/config/cabinhub-config.json',
     'https://raw.githubusercontent.com/kudian520/CabinHub/main/config/cabinhub-config.json',
   ]),
   // 仅用于浏览器本地开发调试，不会打包进 APK。

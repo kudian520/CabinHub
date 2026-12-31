@@ -143,6 +143,11 @@ code { font-family: var(--mono); font-size: 0.9em; background: var(--surface-3);
 .conn-item input:focus { outline: none; border-color: var(--accent); background: #fff; box-shadow: var(--focus-ring); }
 .conn-note { margin-top: 0.75rem; font-size: 0.78rem; color: var(--text-muted); line-height: 1.7; }
 .conn-note code { font-family: var(--mono); background: var(--surface-3); padding: 0.1rem 0.35rem; border-radius: 0.3rem; }
+.proxy-switch {
+  margin-top: 0.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem;
+}
+.proxy-switch > span { font-weight: 600; }
+.proxy-switch .btn { margin: 0; }
 
 /* 主体 */
 .workspace { flex: 1; min-height: 0; display: flex; }
@@ -453,9 +458,18 @@ code { font-family: var(--mono); font-size: 0.9em; background: var(--surface-3);
   </div>
   <div class="conn-note" id="conn-note">
     读取走上方代理地址（与 APP 一致，可能有约 60 秒 CDN 缓存）；保存通过 GitHub Contents API 提交到仓库，需具备 <code>Contents: read and write</code> 权限的 PAT，仅存本机浏览器、不进 APK。默认 API 走国内代理；若介意 token 经过第三方代理且本机可直连，可切为 <code>https://api.github.com</code>。
-    <button class="btn btn-sm" id="btn-api-direct" style="margin-left:8px">切为直连</button>
-    <button class="btn btn-sm" id="btn-api-proxy" style="margin-left:4px">切为代理</button>
-    <button class="btn btn-sm" id="btn-test-api" style="margin-left:4px">测试连接与权限</button>
+    <div class="proxy-switch">
+      <span>一键切换节点：</span>
+      <button class="btn btn-sm" type="button" data-proxy="gh-proxy.com">主代理</button>
+      <button class="btn btn-sm" type="button" data-proxy="cdn.gh-proxy.com">备用①（API通）</button>
+      <button class="btn btn-sm" type="button" data-proxy="gh-proxy.at9.net">备用②</button>
+      <button class="btn btn-sm" type="button" data-proxy="ghproxy.net">备用③</button>
+      <button class="btn btn-sm" type="button" data-proxy="ghfast.top">备用④</button>
+      <button class="btn btn-sm" type="button" data-proxy="direct">直连</button>
+      <button class="btn btn-sm" id="btn-api-direct" type="button">API 直连</button>
+      <button class="btn btn-sm" id="btn-api-proxy" type="button">API 代理</button>
+      <button class="btn btn-sm" id="btn-test-api" type="button">测试连接与权限</button>
+    </div>
   </div>
 </section>
 
@@ -1168,7 +1182,10 @@ function readCandidates(c) {
   const list = [
     c.url || DEFAULTS.url,
     `https://gh-proxy.com/${rawBase}`,
+    `https://cdn.gh-proxy.com/${rawBase}`,
+    `https://gh-proxy.at9.net/${rawBase}`,
     `https://ghproxy.net/${rawBase}`,
+    `https://ghfast.top/${rawBase}`,
     rawBase,
   ];
   const out = [];
@@ -1403,10 +1420,30 @@ on('btn-api-proxy', 'click', () => { $('cfg-api').value = 'https://gh-proxy.com/
 on('btn-github-web', 'click', () => window.open(githubWebUrl(conn()), '_blank', 'noopener'));
 on('btn-import', 'click', () => $('file-input').click());
 
-// 动态页签内的按钮用事件委托，避免初始化时尚未渲染导致脚本中断
+// 动态页签与节点切换按钮用事件委托，避免初始化时尚未渲染导致脚本中断
 document.addEventListener('click', (e) => {
   if (e.target.closest('#btn-open-releases')) window.open(releasesUrl(conn()), '_blank', 'noopener');
   if (e.target.closest('#btn-open-repo')) window.open(`https://github.com/${conn().repo}`, '_blank', 'noopener');
+  const proxyBtn = e.target.closest('[data-proxy]');
+  if (proxyBtn) {
+    const key = proxyBtn.getAttribute('data-proxy');
+    const rawBase = 'https://raw.githubusercontent.com/kudian520/CabinHub/main/config/cabinhub-config.json';
+    const apiProxy = 'https://gh-proxy.com/https://api.github.com';
+    if (key === 'direct') {
+      $('cfg-url').value = rawBase;
+      $('cfg-api').value = 'https://api.github.com';
+      status('已切为直连（读取与保存均直连）', 'ok');
+    } else {
+      const prefix = `https://${key}/`;
+      $('cfg-url').value = `${prefix}${rawBase}`;
+      // 仅 gh-proxy.com / cdn.gh-proxy.com 的 GitHub API 实测可用，其余节点仍用可用 API 保存
+      $('cfg-api').value = key === 'cdn.gh-proxy.com' ? `${prefix}https://api.github.com` : apiProxy;
+      const scope = (key === 'gh-proxy.com' || key === 'cdn.gh-proxy.com')
+        ? '读取与保存' : '读取（保存 API 仍走主代理）';
+      status(`已切为 ${key}：${scope}`, 'ok');
+    }
+    saveConn();
+  }
 });
 
 on('file-input', 'change', async (e) => {

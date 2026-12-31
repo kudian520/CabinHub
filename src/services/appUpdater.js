@@ -1,12 +1,24 @@
 /**
  * 舱集 APP 自身在线更新服务（对齐 LX-N-MUSIC-PLUS 的更新逻辑）
- * - 数据源：GitHub Releases API（gh-proxy.com 代理优先，失败兜底直连）
+ * - 数据源：GitHub Releases API（多个可用国内代理依次回退，最后直连）
  * - 冷启动延迟 2.5s 静默检查一次，尊重「忽略此版本」
  * - 红点状态缓存完整 release 信息，供顶栏与设置页展示
- * - 下载走原生 DownloadManager，代理失败自动兜底直连
+ * - 下载走原生 DownloadManager，多个代理候选依次回退
  */
 
-const PROXY_PREFIX = 'https://gh-proxy.com/';
+// 实测支持 GitHub API 的代理节点（其余镜像仅支持 raw / 下载，不放进 API 列表避免无谓超时）
+const API_PROXIES = Object.freeze([
+  'https://gh-proxy.com/',
+  'https://cdn.gh-proxy.com/',
+]);
+// 实测可下载 Release APK 的代理节点，按顺序回退，最后兜底直连
+const DOWNLOAD_PROXIES = Object.freeze([
+  'https://gh-proxy.com/',
+  'https://cdn.gh-proxy.com/',
+  'https://gh-proxy.at9.net/',
+  'https://ghproxy.net/',
+  'https://ghfast.top/',
+]);
 const RELEASE_API = 'https://api.github.com/repos/kudian520/CabinHub/releases/latest';
 const STORAGE_KEY = 'CabinHub.appUpdate.v1';
 
@@ -89,12 +101,18 @@ function pickApkAsset(assets) {
 /** 查询最新 release；respectIgnored=true 用于冷启动自动检查，手动检查仍可看到已忽略版本 */
 export async function checkAppUpdate(currentVersion, { respectIgnored = false } = {}) {
   let info;
-  try {
-    info = await fetchReleaseJson(`${PROXY_PREFIX}${RELEASE_API}`, 10000);
-  } catch (err) {
-    console.warn('[appUpdater] proxy api failed, fallback to direct:', err?.message || err);
-    info = await fetchReleaseJson(RELEASE_API, 20000);
+  let lastError;
+  const apiUrls = [...API_PROXIES.map((p) => `${p}${RELEASE_API}`), RELEASE_API];
+  for (const url of apiUrls) {
+    try {
+      info = await fetchReleaseJson(url, url === RELEASE_API ? 20000 : 10000);
+      break;
+    } catch (err) {
+      lastError = err;
+      console.warn('[appUpdater] api node failed, try next:', url, err?.message || err);
+    }
   }
+  if (!info) throw lastError || new Error('所有更新节点均不可用');
 
   const tag = String(info.tag_name || '').trim();
   if (!tag) throw new Error('返回数据缺少版本号');
@@ -145,12 +163,17 @@ export function restoreNotice(currentVersion) {
   return currentNotice;
 }
 
-/** 生成代理优先的下载地址候选，供原生依次尝试 */
+/** 生成多代理优先的下载地址候选，供原生依次尝试，最后兜底直连 */
 export function downloadCandidates(release) {
   const direct = String(release?.downloadUrl || '');
   if (!direct) return [];
-  const proxied = direct.startsWith(PROXY_PREFIX) ? direct : `${PROXY_PREFIX}${direct}`;
-  return proxied === direct ? [direct] : [proxied, direct];
+  const out = [];
+  for (const prefix of DOWNLOAD_PROXIES) {
+    const url = direct.startsWith(prefix) ? direct : `${prefix}${direct}`;
+    if (!out.includes(url)) out.push(url);
+  }
+  if (!out.includes(direct)) out.push(direct);
+  return out;
 }
 
 export function formatSize(bytes) {

@@ -34,8 +34,11 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
@@ -57,8 +60,8 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private long updateDownloadId = -1;
-    private String updateFallbackUrl = "";
-    private boolean updateDidFallback = false;
+    private final List<String> updateDownloadUrls = new ArrayList<>();
+    private int updateDownloadIndex = 0;
     private BroadcastReceiver downloadReceiver;
     private final Handler updateProgressHandler = new Handler(Looper.getMainLooper());
     private Runnable updateProgressRunnable;
@@ -180,13 +183,30 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean downloadAppUpdate(String url, String fallbackUrl) {
             if (url == null || !url.toLowerCase(Locale.ROOT).startsWith("http")) return false;
-            final String fb = fallbackUrl == null ? "" : fallbackUrl;
-            runOnUiThread(() -> {
-                cancelAppUpdateDownload();
-                updateFallbackUrl = fb;
-                updateDidFallback = false;
-                enqueueUpdateDownload(url);
-            });
+            List<String> urls = new ArrayList<>();
+            urls.add(url);
+            if (fallbackUrl != null && fallbackUrl.toLowerCase(Locale.ROOT).startsWith("http")
+                    && !urls.contains(fallbackUrl)) {
+                urls.add(fallbackUrl);
+            }
+            return downloadAppUpdateList(new JSONArray(urls).toString());
+        }
+
+        /** Web 层传入多代理下载地址 JSON 数组，单个节点失败时自动尝试下一个 */
+        @JavascriptInterface
+        public boolean downloadAppUpdateList(String urlsJson) {
+            List<String> urls = new ArrayList<>();
+            try {
+                JSONArray arr = new JSONArray(urlsJson == null ? "" : urlsJson);
+                for (int i = 0; i < arr.length(); i++) {
+                    String u = arr.optString(i, "");
+                    if (u.toLowerCase(Locale.ROOT).startsWith("http") && !urls.contains(u)) {
+                        urls.add(u);
+                    }
+                }
+            } catch (Exception ignored) { /* 参数非法时按空列表处理 */ }
+            if (urls.isEmpty()) return false;
+            runOnUiThread(() -> startUpdateDownloads(urls));
             return true;
         }
 
@@ -258,10 +278,17 @@ public class MainActivity extends Activity {
             if (dm != null) dm.remove(updateDownloadId);
             updateDownloadId = -1;
         }
-        updateFallbackUrl = "";
-        updateDidFallback = false;
+        updateDownloadUrls.clear();
+        updateDownloadIndex = 0;
         // 仅真正取消进行中的下载时通知 Web 层，避免启动新下载前的清理误触状态回退
         if (active) emitUpdateEvent("app:update-download-canceled", null);
+    }
+
+    private void startUpdateDownloads(List<String> urls) {
+        cancelAppUpdateDownload();
+        updateDownloadUrls.addAll(urls);
+        updateDownloadIndex = 0;
+        enqueueUpdateDownload(updateDownloadUrls.get(0));
     }
 
     private void enqueueUpdateDownload(String url) {
@@ -310,12 +337,11 @@ public class MainActivity extends Activity {
                     }
                     stopProgressPolling();
                     updateDownloadId = -1;
-                    Log.w(TAG, "更新包下载失败，status=" + status);
-                    // 代理下载失败时兜底直连原始 release 地址
-                    if (!updateDidFallback && updateFallbackUrl.length() > 0
-                            && !updateFallbackUrl.equals(url)) {
-                        updateDidFallback = true;
-                        enqueueUpdateDownload(updateFallbackUrl);
+                    Log.w(TAG, "更新包下载失败，status=" + status + "，候选 " + updateDownloadIndex);
+                    // 依次尝试下一个代理节点，最后兜底原始 release 直连地址
+                    if (updateDownloadIndex + 1 < updateDownloadUrls.size()) {
+                        updateDownloadIndex++;
+                        enqueueUpdateDownload(updateDownloadUrls.get(updateDownloadIndex));
                         return;
                     }
                     emitUpdateEvent("app:update-download-error", null);

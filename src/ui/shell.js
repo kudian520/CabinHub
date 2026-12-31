@@ -589,7 +589,9 @@ export class Shell {
       this.onUpdateDownloadError();
       return;
     }
-    const ok = this.native.downloadAppUpdate?.(candidates[0], candidates[1] || '');
+    const ok = this.native.downloadAppUpdateList
+      ? this.native.downloadAppUpdateList(JSON.stringify(candidates))
+      : this.native.downloadAppUpdate?.(candidates[0], candidates[1] || '');
     if (ok === false) {
       this.updateState = { ...this.updateState, status: 'error', error: '无法启动下载' };
       this.store.showToast('无法启动下载');
