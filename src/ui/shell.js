@@ -131,6 +131,7 @@ export class Shell {
       cacheSizeText: state.route.name === 'settings' ? this.formatBytes(this.getCacheSize()) : '',
       localVersion: state.route.name === 'settings' ? this.getLocalVersion() : '',
       localVersionLabel: this.getLocalVersionLabel(),
+      effectiveTheme: this.resolveEffectiveTheme(),
       appUpdate: this.updateState,
       updateNotice: getNotice(),
     };
@@ -310,13 +311,9 @@ export class Shell {
     `;
   }
 
-  renderFooter({ state, remoteHints, meta, modes, localVersionLabel }) {
-    const hints = remoteHints.map((h) =>
-      `<span><span class="keycap">${esc(h.key)}</span>${esc(h.action)}</span>`
-    ).join('');
+  renderFooter({ meta, localVersionLabel }) {
     document.getElementById('hintbar').innerHTML = `
-      <div class="hint-keys">${hints}</div>
-      <div>${esc(meta.name)} · ${esc(meta.packageId)} ${esc(localVersionLabel || `v${meta.version}`)} · ${esc(modes[state.mode]?.description || '')}</div>
+      <div>${esc(meta.name)} · ${esc(meta.packageId)} ${esc(localVersionLabel || `v${meta.version}`)}</div>
     `;
   }
 
@@ -524,7 +521,7 @@ export class Shell {
     return 0;
   }
 
-  /** 仅局部刷新顶栏红点、设置页「在线更新」区块与更新弹窗，不重置滚动与焦点 */
+  /** 仅局部刷新顶栏红点、设置页「关于舱集」（含在线更新）与更新弹窗，不重置滚动与焦点 */
   async updateUpdateViews() {
     const ctx = await this.getContext();
     this.renderTopbar(ctx);

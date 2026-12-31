@@ -6,13 +6,13 @@
     "name": "舱集", // 品牌显示名，显示在顶栏与页脚
     "packageId": "CabinHub", // 品牌标识前缀，用于页脚展示
     "androidPackage": "CabinHub.tv", // Android 应用 ID（清单中注册的包名）
-    "version": "0.2.1", // 应用版本号（唯一真源：打包时自动派生 Android versionCode 并同步 appUpdate.version）
+    "version": "0.2.2", // 应用版本号（唯一真源：打包时自动派生 Android versionCode 并同步 appUpdate.version）
     "channel": "framework", // 发布渠道标识
     "tagline": "车机上的应用市场", // 品牌一句话介绍
     "defaultMode": "car", // 默认形态，当前仅 car（车机）
     "defaultTheme": "dark", // 默认主题：dark 深色 / light 浅色
     "copyright": "© 2026 CabinHub", // 版权信息
-    "announcement": "欢迎使用舱集，方向键移动焦点，OK 确认，返回键回到上一页" // 设置页中的公告文案
+    "announcement": "欢迎使用舱集" // 品牌公告文案（不再展示遥控器操作提示）
   },
   "config": { // 运行时加载与功能开关
     "cacheTtlMinutes": 30, // 缓存时长（分钟）；当前 APP 已取消启动 TTL，每次启动都请求服务器，仅保留字段兼容
@@ -23,7 +23,7 @@
     "featuredIntervalMs": 6000 // 首页顶部 Hero 自动轮播间隔（毫秒），仅 featured 多于 1 条时生效
   },
   "appUpdate": { // 舱集 APP 自身更新兼容字段；实际更新逻辑已改为 GitHub Releases API 自动检查（冷启动、忽略此版本、红点），此节点不再参与判断
-    "version": "0.2.1", // 兼容保留：最新版本号，现由 Releases tag 决定
+    "version": "0.2.2", // 兼容保留：最新版本号，现由 Releases tag 决定
     "downloadUrl": "https://gh-proxy.com/https://github.com/kudian520/CabinHub/releases/download/v0.2.0/CabinHub-car-v0.2.0-release-20261231-1551.apk", // 兼容保留：下载地址现由 Releases 资产与代理回退决定
     "releaseNotes": "配置源切换为 GitHub 代理直链，APP 更新走 GitHub Releases" // 兼容保留：更新说明现由 Releases body 决定
   },
@@ -31,7 +31,7 @@
     "car": { // 车机形态配置
       "id": "car", // 形态唯一标识
       "label": "车机", // 形态显示名
-      "description": "遥控器操作与低干扰动效", // 形态说明，显示在设置页与页脚
+      "description": "低干扰动效", // 形态说明（已不在页脚展示遥控器操作提示）
       "safeAreaX": 40, // 左右安全边距（px）
       "safeAreaY": 24, // 上下安全边距（px）
       "cardColumns": 4, // 建议卡片列数（实际由屏幕宽度自适应）
@@ -60,24 +60,7 @@
       "route": "manager" // 对应页面路由：home / category / search / manager / settings
     }
   ],
-  "remoteHints": [ // 底栏遥控器按键提示
-    {
-      "key": "↑ ↓ ← →", // 遥控器按键名称
-      "action": "移动焦点" // 该按键的功能说明
-    },
-    {
-      "key": "OK / 确认", // 遥控器按键名称
-      "action": "打开或执行" // 该按键的功能说明
-    },
-    {
-      "key": "返回", // 遥控器按键名称
-      "action": "回到上一页" // 该按键的功能说明
-    },
-    {
-      "key": "菜单", // 遥控器按键名称
-      "action": "打开设置" // 该按键的功能说明
-    }
-  ],
+  "remoteHints": [], // 底栏遥控器按键提示已停用，APP 不再展示任何按键操作提示（保留字段兼容）
   "searchHotWords": ["导航", "音乐", "充电", "天气", "电台", "家庭", "安全", "有声书"], // 搜索页热词列表（点选热词快速查找）
   "home": { // 首页区块配置
     "sections": [ // 首页从上到下的区块列表

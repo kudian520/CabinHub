@@ -17,12 +17,12 @@ import { DATA_CONFIG } from '../../config/app.config.js';
 /** 未配置或远程读取失败时的最小界面骨架（仅框架常量，不含业务数据） */
 const EMPTY_CONFIG = Object.freeze({
   meta: Object.freeze({
-    name: '舱集', packageId: 'CabinHub', version: '0.2.0',
+    name: '舱集', packageId: 'CabinHub', version: '0.2.1',
     defaultMode: 'car', defaultTheme: 'dark',
   }),
   modes: Object.freeze({
     car: Object.freeze({
-      id: 'car', label: '车机', description: '遥控器操作与低干扰动效',
+      id: 'car', label: '车机', description: '低干扰动效',
       motion: 'reduced',
     }),
   }),
@@ -32,12 +32,7 @@ const EMPTY_CONFIG = Object.freeze({
     { id: 'search', label: '搜索', route: 'search' },
     { id: 'manager', label: '管理', route: 'manager' },
   ]),
-  remoteHints: Object.freeze([
-    { key: '↑ ↓ ← →', action: '移动焦点' },
-    { key: 'OK / 确认', action: '打开或执行' },
-    { key: '返回', action: '回到上一页' },
-    { key: '菜单', action: '打开设置' },
-  ]),
+  remoteHints: Object.freeze([]),
   searchHotWords: Object.freeze([]),
   home: Object.freeze({ sections: Object.freeze([]) }),
   featured: Object.freeze([]),

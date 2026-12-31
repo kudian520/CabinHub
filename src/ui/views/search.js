@@ -74,7 +74,6 @@ export function renderSearch(ctx) {
         <button class="btn btn-primary search-submit" type="button" data-focusable
                 data-focus-id="search-submit" data-focus-action="submit-search">搜索</button>
       </div>
-      <div class="search-tip">遥控器按确定键进入输入框后可调出屏幕键盘，输入完成后按确定键点「搜索」</div>
       ${state.imeOpen ? searchImeHtml(draft, words) : ''}
       <div class="chip-row" style="margin-top:16px">${hotChips}</div>
     </section>

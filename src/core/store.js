@@ -26,7 +26,7 @@ function createInitialState() {
     mode: 'car',
     theme: saved.theme === 'light' || saved.theme === 'dark' ? saved.theme : null,
     fontSize,
-    themeFollowTime: Boolean(saved.themeFollowTime),
+    themeFollowTime: saved.themeFollowTime === undefined ? true : Boolean(saved.themeFollowTime),
     installedOverride: saved.installedOverride || {},
     updateOverride: saved.updateOverride || {},
     route: { name: 'home', params: {} },

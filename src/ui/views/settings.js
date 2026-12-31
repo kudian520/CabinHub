@@ -18,16 +18,11 @@ function updateButton(id, action, label, primary = false) {
 }
 
 export function renderSettings(ctx) {
-  const { state, remoteHints, meta, cacheSizeText, localVersion, localVersionLabel, appUpdate, updateNotice } = ctx;
-  const themeLabel = state.theme === 'dark' ? '深色' : '浅色';
+  const { state, meta, cacheSizeText, localVersion, localVersionLabel, effectiveTheme, appUpdate, updateNotice } = ctx;
+  const themeLabel = (effectiveTheme || state.theme) === 'dark' ? '深色' : '浅色';
   const themeValue = state.themeFollowTime
     ? `跟随时间（当前${themeLabel}）· 点击切为手动`
     : `当前：${themeLabel} · 点击切换`;
-  const hints = (remoteHints || []).map((h) => `
-    <div class="setting-hint">
-      <span class="keycap">${esc(h.key)}</span>
-      <span>${esc(h.action)}</span>
-    </div>`).join('');
 
   const upd = appUpdate || { status: 'idle', release: null, progress: { current: 0, total: 0 }, error: '' };
   const release = upd.release || updateNotice || null;
@@ -69,12 +64,12 @@ export function renderSettings(ctx) {
     </section>
 
     <section id="update-section">
-      ${sectionHead('在线更新', 'GitHub Releases 自动检查')}
+      ${sectionHead('关于舱集', meta.tagline || '')}
       <div class="update-card">
         <div class="update-title">
           <span>在线更新</span>
           ${updateNotice ? '<span class="update-dot" aria-label="有新版本"></span>' : ''}
-          <span class="update-current">当前：${esc(localVersionLabel || `v${localVersion || meta.version || ''}`)}</span>
+          <span class="update-current">当前：${esc(localVersionLabel || `v${localVersion || meta.version || ''}`)} · ${esc(meta.packageId || '')}</span>
         </div>
         ${release?.tag ? `<div class="update-latest ${updateNotice ? 'is-new' : ''}">最新版本：${esc(release.tag)}</div>` : ''}
         <div class="update-btn-row">${updateButtons}</div>
@@ -93,19 +88,6 @@ export function renderSettings(ctx) {
           </div>` : ''}
         ${status === 'downloaded' ? '<div class="update-note">安装包已下载，请在系统安装界面确认完成更新。</div>' : ''}
         ${status === 'error' && upd.error ? `<div class="update-error">更新失败：${esc(upd.error)}</div>` : ''}
-      </div>
-    </section>
-
-    <section>
-      ${sectionHead('遥控器操作', '方向键移动焦点，OK 确认')}
-      <div class="setting-hints">${hints}</div>
-    </section>
-
-    <section>
-      ${sectionHead('关于舱集', meta.tagline || '')}
-      <div class="setting-about">
-        <div>版本：${esc(localVersionLabel || `v${meta.version || ''}`)} · ${esc(meta.packageId || '')}</div>
-        ${meta.announcement ? `<div>${esc(meta.announcement)}</div>` : ''}
       </div>
     </section>
   `;
