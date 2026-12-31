@@ -82,8 +82,6 @@ build-release.bat
 
 - 版本号单一真源：`config/cabinhub-config.json` 的 `meta.version`（`major.minor.patch`）；打包前 `scripts/version-sync.mjs` 自动同步 `appUpdate.version` 并派生 `versionCode = major*10000 + minor*100 + patch`。
 - APK 命名：`CabinHub-{端}-v{版本}-{类型}-{yyyyMMdd}-{HHmm}`，例如 `CabinHub-car-v0.2.3-release-20261231-1742`。
-- 正式包直接输出到仓库根目录；APK 走 GitHub Releases 分发，不进源码仓库。
-- 签名文件需本地放回 `platform/android-tv/keystore/CabinHub.jks`（alias `cabinhub`，密码 `ku1234`），公钥仓库不保存私钥。
 
 ## 下载
 
