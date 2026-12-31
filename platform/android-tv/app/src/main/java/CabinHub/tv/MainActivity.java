@@ -10,9 +10,14 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.database.Cursor;
 import android.os.Bundle;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.KeyEvent;
+import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -31,6 +36,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Locale;
+import org.json.JSONObject;
 
 /**
  * 舱集 · 车机原生壳（当前仅启用车机形态，电视形态暂不启用）
@@ -51,7 +57,11 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private long updateDownloadId = -1;
+    private String updateFallbackUrl = "";
+    private boolean updateDidFallback = false;
     private BroadcastReceiver downloadReceiver;
+    private final Handler updateProgressHandler = new Handler(Looper.getMainLooper());
+    private Runnable updateProgressRunnable;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -80,6 +90,17 @@ public class MainActivity extends Activity {
         settings.setSaveFormData(false);
         settings.setDatabaseEnabled(false);
         settings.setUserAgentString(settings.getUserAgentString() + " CabinHub-Car/0.2.0");
+
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onConsoleMessage(ConsoleMessage message) {
+                if (message.messageLevel() == ConsoleMessage.MessageLevel.WARNING
+                        || message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                    Log.w(TAG, "[webview] " + message.message() + " @ " + message.lineNumber());
+                }
+                return true;
+            }
+        });
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -153,9 +174,25 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean downloadAppUpdate(String url) {
+            return downloadAppUpdate(url, "");
+        }
+
+        @JavascriptInterface
+        public boolean downloadAppUpdate(String url, String fallbackUrl) {
             if (url == null || !url.toLowerCase(Locale.ROOT).startsWith("http")) return false;
-            runOnUiThread(() -> enqueueUpdateDownload(url));
+            final String fb = fallbackUrl == null ? "" : fallbackUrl;
+            runOnUiThread(() -> {
+                cancelAppUpdateDownload();
+                updateFallbackUrl = fb;
+                updateDidFallback = false;
+                enqueueUpdateDownload(url);
+            });
             return true;
+        }
+
+        @JavascriptInterface
+        public void cancelAppUpdateDownload() {
+            runOnUiThread(() -> MainActivity.this.cancelAppUpdateDownload());
         }
     }
 
@@ -167,10 +204,70 @@ public class MainActivity extends Activity {
         return total;
     }
 
+    private void emitUpdateEvent(String event, JSONObject payload) {
+        if (webView == null) return;
+        try {
+            String data = payload == null ? "{}" : payload.toString();
+            webView.evaluateJavascript(
+                    "window.CabinHub&&window.CabinHub.bus.emit('" + event + "'," + data + ");", null);
+        } catch (Exception ignored) { /* WebView 已销毁 */ }
+    }
+
+    private void stopProgressPolling() {
+        if (updateProgressRunnable != null) {
+            updateProgressHandler.removeCallbacks(updateProgressRunnable);
+            updateProgressRunnable = null;
+        }
+    }
+
+    private void startProgressPolling() {
+        stopProgressPolling();
+        updateProgressRunnable = new Runnable() {
+            @Override
+            public void run() {
+                DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                if (dm == null || updateDownloadId < 0) return;
+                DownloadManager.Query q = new DownloadManager.Query();
+                q.setFilterById(updateDownloadId);
+                try (Cursor c = dm.query(q)) {
+                    if (c != null && c.moveToFirst()) {
+                        int status = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                        if (status == DownloadManager.STATUS_RUNNING || status == DownloadManager.STATUS_PENDING) {
+                            long current = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                            long total = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                            try {
+                                emitUpdateEvent("app:update-progress",
+                                        new JSONObject().put("current", current).put("total", total));
+                            } catch (Exception ignored) { /* JSON 构造异常忽略 */ }
+                            updateProgressHandler.postDelayed(this, 500);
+                            return;
+                        }
+                    }
+                }
+                stopProgressPolling();
+            }
+        };
+        updateProgressHandler.postDelayed(updateProgressRunnable, 500);
+    }
+
+    private void cancelAppUpdateDownload() {
+        stopProgressPolling();
+        boolean active = updateDownloadId >= 0;
+        if (active) {
+            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            if (dm != null) dm.remove(updateDownloadId);
+            updateDownloadId = -1;
+        }
+        updateFallbackUrl = "";
+        updateDidFallback = false;
+        // 仅真正取消进行中的下载时通知 Web 层，避免启动新下载前的清理误触状态回退
+        if (active) emitUpdateEvent("app:update-download-canceled", null);
+    }
+
     private void enqueueUpdateDownload(String url) {
         DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
         if (dm == null) {
-            Log.w(TAG, "DownloadManager 不可用");
+            emitUpdateEvent("app:update-download-error", null);
             return;
         }
         File base = getExternalCacheDir() != null ? getExternalCacheDir() : getCacheDir();
@@ -186,6 +283,7 @@ public class MainActivity extends Activity {
         req.setDescription("下载完成后点击安装");
         req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
         updateDownloadId = dm.enqueue(req);
+        startProgressPolling();
 
         if (downloadReceiver == null) {
             downloadReceiver = new BroadcastReceiver() {
@@ -197,19 +295,40 @@ public class MainActivity extends Activity {
                     if (manager == null) return;
                     DownloadManager.Query q = new DownloadManager.Query();
                     q.setFilterById(id);
+                    int status = -1;
                     try (Cursor c = manager.query(q)) {
                         if (c != null && c.moveToFirst()) {
-                            int status = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
-                            if (status == DownloadManager.STATUS_SUCCESSFUL) {
-                                installApk(target);
-                            } else {
-                                Log.w(TAG, "更新包下载失败，status=" + status);
-                            }
+                            status = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
                         }
                     }
+                    if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                        stopProgressPolling();
+                        updateDownloadId = -1;
+                        installApk(target);
+                        emitUpdateEvent("app:update-downloaded", null);
+                        return;
+                    }
+                    stopProgressPolling();
+                    updateDownloadId = -1;
+                    Log.w(TAG, "更新包下载失败，status=" + status);
+                    // 代理下载失败时兜底直连原始 release 地址
+                    if (!updateDidFallback && updateFallbackUrl.length() > 0
+                            && !updateFallbackUrl.equals(url)) {
+                        updateDidFallback = true;
+                        enqueueUpdateDownload(updateFallbackUrl);
+                        return;
+                    }
+                    emitUpdateEvent("app:update-download-error", null);
                 }
             };
-            registerReceiver(downloadReceiver, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE));
+            IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+            // DownloadManager 由 com.android.providers.downloads 进程发出完成广播，
+            // Android 13+ 必须显式声明 RECEIVER_EXPORTED；onReceive 内以 downloadId 校验归属
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(downloadReceiver, filter, Context.RECEIVER_EXPORTED);
+            } else {
+                registerReceiver(downloadReceiver, filter);
+            }
         }
     }
 
@@ -366,6 +485,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        stopProgressPolling();
+        updateProgressHandler.removeCallbacksAndMessages(null);
         if (downloadReceiver != null) {
             unregisterReceiver(downloadReceiver);
             downloadReceiver = null;

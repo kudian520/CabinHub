@@ -14,6 +14,16 @@ import { renderSearch } from './views/search.js';
 import { renderDetail } from './views/detail.js';
 import { renderManager } from './views/manager.js';
 import { renderSettings } from './views/settings.js';
+import {
+  checkAppUpdate,
+  checkAppUpdateOnColdStart,
+  downloadCandidates,
+  formatSize,
+  getNotice,
+  markAppUpdateHandled,
+  restoreNotice,
+  subscribeNotice,
+} from '../services/appUpdater.js';
 
 const VIEW_RENDERERS = {
   home: renderHome,
@@ -38,6 +48,8 @@ export class Shell {
     this.heroTimer = null;
     this.heroCarousel = null;
     this.heroSwipeCleanup = null;
+    this.updateState = { status: 'idle', release: null, progress: { current: 0, total: 0 }, error: '' };
+    this._lastCheckAt = 0;
   }
 
   async init() {
@@ -67,8 +79,26 @@ export class Shell {
     bus.on('focus:activate', ({ action, element }) => this.handleAction(action, element));
     // 车机系统内存紧张时停止惯性动画，减少持续 rAF 与合成开销
     bus.on('system:trim-memory', () => this.scroller.stopFling());
+    this.bindAppUpdater();
     this.startThemeTimer();
     await this.render();
+  }
+
+  /** 在线更新：红点订阅、原生下载进度事件、冷启动延迟自动检查 */
+  bindAppUpdater() {
+    const localVersion = this.getLocalVersion();
+    restoreNotice(localVersion);
+    subscribeNotice(() => { void this.updateUpdateViews(); });
+    bus.on('app:update-progress', ({ current, total }) => this.onUpdateProgress(current, total));
+    bus.on('app:update-downloaded', () => this.onUpdateDownloaded());
+    bus.on('app:update-download-error', () => this.onUpdateDownloadError());
+    bus.on('app:update-download-canceled', () => this.onUpdateDownloadCanceled());
+    bus.on('route:change', (route) => {
+      if (route.name === 'settings' && !getNotice() && Date.now() - this._lastCheckAt > 3000) {
+        void this.runCheckUpdate({ quiet: true, respectIgnored: true });
+      }
+    });
+    checkAppUpdateOnColdStart(localVersion, (release) => this.showAppUpdateDialog(release));
   }
 
   async getContext() {
@@ -101,6 +131,8 @@ export class Shell {
       cacheSizeText: state.route.name === 'settings' ? this.formatBytes(this.getCacheSize()) : '',
       localVersion: state.route.name === 'settings' ? this.getLocalVersion() : '',
       localVersionLabel: this.getLocalVersionLabel(),
+      appUpdate: this.updateState,
+      updateNotice: getNotice(),
     };
   }
 
@@ -273,7 +305,7 @@ export class Shell {
                 data-focus-action="toggle-theme">${themeLabel}</button>
         <button class="chip-btn ${state.route.name === 'settings' ? 'is-active' : ''}" type="button"
                 data-focusable data-focus-id="top-settings"
-                data-focus-action="open-settings">设置</button>
+                data-focus-action="open-settings">设置${getNotice() ? '<span class="topbar-dot" aria-label="有新版本"></span>' : ''}</button>
       </div>
     `;
   }
@@ -292,7 +324,43 @@ export class Shell {
     const root = document.getElementById('overlay-root');
     let html = '';
 
-    if (state.dialog) {
+    if (state.dialog?.kind === 'app-update') {
+      const u = this.updateState;
+      const release = u.release || getNotice();
+      const status = u.status === 'idle' && release ? 'available' : u.status;
+      const downloading = status === 'downloading';
+      const percent = downloading && u.progress?.total > 0
+        ? Math.min(100, Math.round((u.progress.current / u.progress.total) * 100)) : 0;
+      const buttons = downloading
+        ? `<button class="btn" type="button" data-focusable data-focus-id="update-dialog-cancel-download"
+                   data-focus-default data-focus-action="update-dialog-cancel-download">取消下载</button>`
+        : `<button class="btn" type="button" data-focusable data-focus-id="update-dialog-cancel"
+                   data-focus-action="update-dialog-cancel">取消</button>
+           <button class="btn" type="button" data-focusable data-focus-id="update-dialog-ignore"
+                   data-focus-action="update-dialog-ignore">忽略此版本</button>
+           <button class="btn btn-primary" type="button" data-focusable data-focus-id="update-dialog-download"
+                   data-focus-default data-focus-action="update-dialog-download">${status === 'error' ? '重试' : '更新'}</button>`;
+      html = `
+        <div class="overlay">
+          <div class="dialog dialog-update" data-focus-lock>
+            <div class="dialog-title">发现新版本：${esc(release?.tag || '')}</div>
+            <div class="dialog-sub">当前版本 ${esc(this.getLocalVersionLabel())} · ${esc(release?.assetName || '安装包')}${release?.size ? `（${esc(formatSize(release.size))}）` : ''}</div>
+            <div class="dialog-changelog-title">更新内容</div>
+            <div class="dialog-changelog">${esc(release?.body || '（无更新说明）')}</div>
+            ${downloading ? `
+              <div class="update-progress">
+                <div class="update-progress-text" data-update-progress-text>
+                  正在下载 ${esc(release?.assetName || '安装包')}… ${percent}%（${esc(formatSize(u.progress?.current))} / ${esc(formatSize(u.progress?.total))}）
+                </div>
+                <div class="update-progress-track">
+                  <div class="update-progress-fill" data-update-progress-fill style="width:${percent}%"></div>
+                </div>
+              </div>` : ''}
+            ${status === 'error' && u.error ? `<div class="update-error">更新失败：${esc(u.error)}</div>` : ''}
+            <div class="dialog-actions dialog-actions-update">${buttons}</div>
+          </div>
+        </div>`;
+    } else if (state.dialog) {
       const d = state.dialog;
       html = `
         <div class="overlay">
@@ -456,32 +524,122 @@ export class Shell {
     return 0;
   }
 
-  async checkAppUpdate() {
-    if (!this.configLoader) return;
-    this.store.showToast('正在检查更新…');
-    const result = await this.configLoader.load();
-    if (!result) return;
-    const cfg = result.config || {};
-    const localVersion = this.getLocalVersion();
-    const update = cfg.appUpdate || {};
-    const remoteVersion = update.version || cfg.meta?.version || localVersion;
-    if (this.compareVersions(remoteVersion, localVersion) <= 0) {
-      this.store.showToast(`当前已是最新版本 v${localVersion}`);
+  /** 仅局部刷新顶栏红点、设置页「在线更新」区块与更新弹窗，不重置滚动与焦点 */
+  async updateUpdateViews() {
+    const ctx = await this.getContext();
+    this.renderTopbar(ctx);
+    if (ctx.state.route.name === 'settings') {
+      const prevFocus = focusManager.current?.getAttribute('data-focus-id');
+      const scrollTop = this.viewRoot.scrollTop;
+      const holder = document.createElement('div');
+      holder.innerHTML = renderSettings(ctx);
+      const oldSection = this.viewRoot.querySelector('#update-section');
+      const newSection = holder.querySelector('#update-section');
+      if (oldSection && newSection) {
+        oldSection.replaceWith(newSection);
+        this.viewRoot.scrollTop = scrollTop;
+        if (prevFocus) {
+          const el = this.viewRoot.querySelector(`[data-focus-id="${prevFocus}"]`);
+          if (el) focusManager.setCurrent(el, { scroll: false });
+        }
+      }
+    }
+    this.renderOverlay(ctx.state);
+  }
+
+  showAppUpdateDialog(release) {
+    this.updateState = {
+      status: 'available', release,
+      progress: { current: 0, total: release?.size || 0 }, error: '',
+    };
+    this.store.openDialog({ kind: 'app-update' });
+  }
+
+  async runCheckUpdate({ quiet = false, respectIgnored = false } = {}) {
+    if (this.updateState.status === 'checking' || this.updateState.status === 'downloading') return;
+    this._lastCheckAt = Date.now();
+    if (!quiet) this.store.showToast('正在检查更新…');
+    try {
+      const { hasUpdate, release } = await checkAppUpdate(this.getLocalVersion(), { respectIgnored });
+      this.updateState = { ...this.updateState, status: hasUpdate ? 'available' : 'latest', release, error: '' };
+      if (!quiet) {
+        this.store.showToast(hasUpdate ? `发现新版本 ${release.tag}` : `当前已是最新版本 v${this.getLocalVersion()}`);
+      }
+    } catch (err) {
+      const message = err?.message || '网络异常';
+      this.updateState = { ...this.updateState, status: 'error', error: message };
+      if (!quiet) this.store.showToast(`检查更新失败：${message}`);
+    }
+    await this.updateUpdateViews();
+  }
+
+  async startUpdateDownload() {
+    const release = this.updateState.release || getNotice();
+    if (!release || this.updateState.status === 'downloading') return;
+    const candidates = downloadCandidates(release);
+    if (!candidates.length) {
+      this.updateState = { ...this.updateState, status: 'error', error: '下载地址无效' };
+      this.store.showToast('下载地址无效');
+      await this.updateUpdateViews();
       return;
     }
-    const url = update.downloadUrl || '';
-    const notes = update.releaseNotes ? `\n${update.releaseNotes}` : '';
-    this.store.clearToast();
-    this.store.openDialog({
-      title: `发现新版本 v${remoteVersion}`,
-      text: `当前版本 v${localVersion}，新版本 v${remoteVersion}${notes}`,
-      confirmLabel: url ? '下载并安装' : '知道了',
-      onConfirm: () => {
-        if (!url) return;
-        const ok = this.native?.downloadAppUpdate?.(url);
-        this.store.showToast(ok === false ? '下载地址无效，请检查配置' : '已开始下载新版本安装包');
-      },
-    });
+    this.updateState = {
+      ...this.updateState, status: 'downloading', release,
+      progress: { current: 0, total: release.size || 0 }, error: '',
+    };
+    await this.updateUpdateViews();
+    if (!this.native) {
+      this.onUpdateDownloadError();
+      return;
+    }
+    const ok = this.native.downloadAppUpdate?.(candidates[0], candidates[1] || '');
+    if (ok === false) {
+      this.updateState = { ...this.updateState, status: 'error', error: '无法启动下载' };
+      this.store.showToast('无法启动下载');
+      await this.updateUpdateViews();
+    }
+  }
+
+  onUpdateProgress(current, total) {
+    if (this.updateState.status !== 'downloading') return;
+    this.updateState = {
+      ...this.updateState,
+      progress: { current: Number(current) || 0, total: Number(total) || 0 },
+    };
+    const { current: cur, total: all } = this.updateState.progress;
+    const percent = all > 0 ? Math.min(100, Math.round((cur / all) * 100)) : 0;
+    const assetName = this.updateState.release?.assetName || '安装包';
+    const text = `正在下载 ${assetName}… ${percent}%（${formatSize(cur)} / ${formatSize(all)}）`;
+    document.querySelectorAll('[data-update-progress-text]').forEach((el) => { el.textContent = text; });
+    document.querySelectorAll('[data-update-progress-fill]').forEach((el) => { el.style.width = `${percent}%`; });
+  }
+
+  async onUpdateDownloaded() {
+    const release = this.updateState.release || getNotice();
+    if (release?.tag) markAppUpdateHandled(release.tag);
+    this.updateState = { ...this.updateState, status: 'downloaded', error: '' };
+    this.store.closeDialog();
+    this.store.showToast('安装包已下载，请在系统安装界面确认');
+    await this.updateUpdateViews();
+  }
+
+  async onUpdateDownloadError() {
+    this.updateState = {
+      ...this.updateState, status: 'error', error: '下载失败，请检查网络后重试',
+    };
+    this.store.showToast('更新包下载失败');
+    await this.updateUpdateViews();
+  }
+
+  async onUpdateDownloadCanceled() {
+    if (this.updateState.status !== 'downloading') return;
+    this.updateState = { ...this.updateState, status: 'available', error: '' };
+    this.store.showToast('已取消下载');
+    await this.updateUpdateViews();
+  }
+
+  cancelUpdateDownload() {
+    this.native?.cancelAppUpdateDownload?.();
   }
 
   bindEvents() {
@@ -626,7 +784,29 @@ export class Shell {
         await this.clearCache();
         break;
       case 'check-app-update':
-        await this.checkAppUpdate();
+        await this.runCheckUpdate({ quiet: false, respectIgnored: false });
+        break;
+      case 'app-update-download':
+      case 'update-dialog-download':
+        await this.startUpdateDownload();
+        break;
+      case 'app-update-ignore':
+      case 'update-dialog-ignore': {
+        const release = this.updateState.release || getNotice();
+        if (release?.tag) markAppUpdateHandled(release.tag);
+        this.updateState = { ...this.updateState, status: 'latest', error: '' };
+        this.store.closeDialog();
+        this.store.showToast(`已忽略版本 ${release?.tag || ''}`);
+        await this.updateUpdateViews();
+        break;
+      }
+      case 'app-update-cancel-download':
+      case 'update-dialog-cancel-download':
+        this.cancelUpdateDownload();
+        break;
+      case 'update-dialog-cancel':
+        // 仅关闭弹窗，不写忽略标记，下次冷启动仍会提示
+        this.store.closeDialog();
         break;
       case 'open-settings':
         router.navigate({ name: 'settings', params: {} });

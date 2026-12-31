@@ -22,10 +22,10 @@
     "enableSearch": true, // 是否显示搜索入口
     "featuredIntervalMs": 6000 // 首页顶部 Hero 自动轮播间隔（毫秒），仅 featured 多于 1 条时生效
   },
-  "appUpdate": { // 舱集 APP 自身版本更新检查配置（设置页「检查更新」读取）
-    "version": "0.2.0", // 可安装的最新版本号，高于当前 APK 版本时提示更新；留空则按 meta.version 比较
-    "downloadUrl": "https://gh-proxy.com/https://github.com/kudian520/CabinHub/releases/download/v0.2.0/CabinHub-car-v0.2.0-release-20261231-1551.apk", // 最新版 APK 下载地址（GitHub Releases 经国内代理），留空时只提示新版本不自动下载
-    "releaseNotes": "配置源切换为 GitHub 代理直链，APP 更新走 GitHub Releases" // 新版本更新说明，显示在更新确认弹窗中
+  "appUpdate": { // 舱集 APP 自身更新兼容字段；实际更新逻辑已改为 GitHub Releases API 自动检查（冷启动、忽略此版本、红点），此节点不再参与判断
+    "version": "0.2.0", // 兼容保留：最新版本号，现由 Releases tag 决定
+    "downloadUrl": "https://gh-proxy.com/https://github.com/kudian520/CabinHub/releases/download/v0.2.0/CabinHub-car-v0.2.0-release-20261231-1551.apk", // 兼容保留：下载地址现由 Releases 资产与代理回退决定
+    "releaseNotes": "配置源切换为 GitHub 代理直链，APP 更新走 GitHub Releases" // 兼容保留：更新说明现由 Releases body 决定
   },
   "modes": { // 形态配置；当前仅启用 car（车机），tv 已暂时移除
     "car": { // 车机形态配置

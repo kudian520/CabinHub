@@ -102,6 +102,7 @@ img {
 }
 
 .chip-btn {
+  position: relative;
   min-height: 44px;
   padding: 0 16px;
   border-radius: 12px;
@@ -891,4 +892,147 @@ img {
   box-shadow: var(--shadow-soft);
   object-fit: cover;
   flex: 0 0 auto;
+}
+
+/* 在线更新：红点、版本高亮、更新内容与下载进度 */
+.topbar-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--danger);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.update-card {
+  margin-top: 20px;
+  padding: 20px 22px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--surface-top), transparent 50%), var(--surface);
+  box-shadow: var(--inset-top), var(--shadow-soft);
+}
+.update-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 1em;
+}
+.update-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--danger);
+  flex: 0 0 auto;
+}
+.update-current {
+  margin-left: auto;
+  font-weight: 500;
+  font-size: 0.8em;
+  color: var(--text-muted);
+}
+.update-latest {
+  margin-top: 10px;
+  font-size: 0.86em;
+  color: var(--text-muted);
+}
+.update-latest.is-new {
+  color: var(--danger);
+  font-weight: 700;
+}
+.update-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.update-btn-row .btn {
+  min-height: 42px;
+  padding: 0 18px;
+  font-size: 0.86em;
+}
+.update-note {
+  margin-top: 12px;
+  font-size: 0.84em;
+  color: var(--text-muted);
+}
+.update-changelog-title {
+  margin-top: 16px;
+  font-size: 0.86em;
+  font-weight: 700;
+}
+.update-changelog {
+  margin-top: 8px;
+  max-height: 148px;
+  overflow-y: auto;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 0.82em;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+.update-progress {
+  margin-top: 14px;
+}
+.update-progress-text {
+  font-size: 0.82em;
+  color: var(--text-muted);
+}
+.update-progress-track {
+  height: 8px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.update-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transition: width 180ms ease;
+}
+.update-error {
+  margin-top: 12px;
+  font-size: 0.82em;
+  color: var(--danger);
+}
+.dialog-update {
+  width: min(680px, 88vw);
+}
+.dialog-sub {
+  margin-top: 8px;
+  font-size: 0.82em;
+  color: var(--text-muted);
+}
+.dialog-changelog-title {
+  margin-top: 18px;
+  font-weight: 700;
+  font-size: 0.86em;
+}
+.dialog-changelog {
+  margin-top: 8px;
+  max-height: 200px;
+  overflow-y: auto;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 0.84em;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+.dialog-actions-update {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.dialog-actions-update .btn {
+  min-width: 128px;
+  justify-content: center;
 }
