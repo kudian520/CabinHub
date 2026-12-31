@@ -1025,26 +1025,17 @@ function renderExtras() {
 }
 
 function renderUpdate() {
-  const c = conn();
   return `
     <div class="page-head"><div>
       <h1 class="page-title">更新与发布</h1>
-      <p class="page-desc">APP 自身在线更新由 GitHub Releases 驱动，此处仅作兼容字段维护</p>
+      <p class="page-desc">APP 自身在线更新由 GitHub Releases 驱动，无需在此维护下载地址</p>
     </div>
     <button class="btn" id="btn-open-releases">打开 Releases</button></div>
     <section class="card">
       <h2 class="card-title">在线更新机制 <span class="sub">GitHub Releases API</span></h2>
       <div class="source-note">
-        APP 冷启动读取 <code>releases/latest</code> 检查更新，支持忽略此版本、红点提示与 APK 下载安装；发新版时提升 <code>config/cabinhub-config.json</code> 中的 <code>meta.version</code>，打包后创建对应 Release 并上传 APK 即可。
-        下方 <code>appUpdate</code> 节点仅保留兼容，不再参与更新判断。
-      </div>
-    </section>
-    <section class="card">
-      <h2 class="card-title">appUpdate（兼容保留）</h2>
-      <div class="form-grid">
-        ${field('appUpdate.version', '版本号', { hint: '打包时由 scripts/version-sync.mjs 自动同步 meta.version' })}
-        ${field('appUpdate.downloadUrl', 'APK 下载地址', { span: true, hint: '实际下载地址以 Release 资产为准' })}
-        ${field('appUpdate.releaseNotes', '更新说明', { type: 'textarea', span: true, rows: 3 })}
+        APP 冷启动读取 <code>releases/latest</code> 检查更新，版本号以最新 Release 的 tag 为准，APK 下载地址实时取自该 Release 的资产，并自动在多个代理节点间回退；支持「忽略此版本」、红点提示与下载进度。<br />
+        发新版时提升 <code>config/cabinhub-config.json</code> 中的 <code>meta.version</code>，打包后创建对应 Release 并上传 APK 即可，无需修改业务 JSON 中的下载地址。
       </div>
     </section>`;
 }
