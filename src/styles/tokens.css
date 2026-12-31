@@ -1,0 +1,76 @@
+/* 舱集 · 车机设计变量 + 日夜主题（精致深空质感） */
+
+:root {
+  --font-sans: "PingFang SC", "Microsoft YaHei", "HarmonyOS Sans SC", "Noto Sans CJK SC", system-ui, sans-serif;
+  --radius-sm: 11px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --radius-xl: 30px;
+  --duration: 110ms;
+  --scale: 1;
+  --font-scale: 1;
+  --safe-x: 40px;
+  --safe-y: 24px;
+  --card-width: 196px;
+  --hero-height: 214px;
+
+  --bg: #090d14;
+  --bg-elevated: #111927;
+  --surface: #131c29;
+  --surface-2: #1a2535;
+  --surface-3: #233146;
+  --surface-top: rgba(255, 255, 255, 0.045);
+  --text: #f2f6fc;
+  --text-muted: #9db0c7;
+  --text-soft: #6e829c;
+  --border: rgba(214, 232, 255, 0.08);
+  --border-strong: rgba(214, 232, 255, 0.16);
+  --hairline: rgba(255, 255, 255, 0.07);
+  --accent: #54cfe8;
+  --accent-2: #7b9cff;
+  --accent-ink: #06222c;
+  --accent-warm: #f2bf78;
+  --accent-soft: rgba(84, 207, 232, 0.12);
+  --accent-line: rgba(84, 207, 232, 0.34);
+  --focus: #ffffff;
+  --success: #5ad8a7;
+  --danger: #f28b8b;
+  --shadow: 0 22px 50px rgba(2, 6, 14, 0.58);
+  --shadow-soft: 0 10px 26px rgba(2, 6, 14, 0.34);
+  --inset-top: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --glow-a: rgba(84, 207, 232, 0.13);
+  --glow-b: rgba(123, 156, 255, 0.10);
+}
+
+:root[data-theme="light"] {
+  --bg: #edf1f7;
+  --bg-elevated: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f2f6fb;
+  --surface-3: #e3ecf6;
+  --surface-top: rgba(255, 255, 255, 0.92);
+  --text: #162233;
+  --text-muted: #52657c;
+  --text-soft: #7b8ea6;
+  --border: rgba(18, 34, 56, 0.08);
+  --border-strong: rgba(18, 34, 56, 0.16);
+  --hairline: rgba(18, 34, 56, 0.06);
+  --accent: #0d93b8;
+  --accent-2: #5578e8;
+  --accent-ink: #ffffff;
+  --accent-warm: #cf852e;
+  --accent-soft: rgba(13, 147, 184, 0.10);
+  --accent-line: rgba(13, 147, 184, 0.30);
+  --focus: #162233;
+  --success: #149a72;
+  --danger: #d24f5a;
+  --shadow: 0 20px 44px rgba(24, 44, 72, 0.13);
+  --shadow-soft: 0 8px 20px rgba(24, 44, 72, 0.07);
+  --inset-top: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --glow-a: rgba(13, 147, 184, 0.09);
+  --glow-b: rgba(85, 120, 232, 0.08);
+}
+
+/* 字体大小偏好：只放大字号，不改变网格列数与焦点导航结构 */
+:root[data-font-size="large"] { --font-scale: 1.16; }
+:root[data-font-size="xlarge"] { --font-scale: 1.32; }

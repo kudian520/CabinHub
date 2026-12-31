@@ -1,0 +1,24 @@
+# Android / Gradle 构建产物
+platform/android-tv/.gradle/
+platform/android-tv/build/
+platform/android-tv/app/build/
+platform/android-tv/local.properties
+platform/android-tv/.idea/
+*.iml
+
+# APK 走 GitHub Releases 分发，不进源码仓库
+*.apk
+
+# 签名私钥不上传公开仓库；本地放回 platform/android-tv/keystore/CabinHub.jks 即可打包
+platform/android-tv/keystore/*.jks
+platform/android-tv/keystore/*.jks.*
+
+# 临时文件与日志
+.tmp_*
+*.log
+
+# WorkBuddy 项目内部记录，不进公开仓库
+.workbuddy/
+
+# Web 资源在构建时由 sync-assets.mjs 自动同步，不提交重复副本
+platform/android-tv/app/src/main/assets/web/

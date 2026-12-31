@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>舱集 · 配置编辑器</title>
+<style>
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #fafbfc;
+  --surface-3: #f0f2f5;
+  --border: #e3e6ec;
+  --border-strong: #cfd5df;
+  --text: #1b2430;
+  --text-muted: #667085;
+  --accent: #0e9bb8;
+  --accent-dark: #0b7d95;
+  --accent-soft: rgba(14, 155, 184, 0.09);
+  --danger: #d94b4b;
+  --danger-soft: rgba(217, 75, 75, 0.08);
+  --ok: #178a5a;
+  --ok-soft: rgba(23, 138, 90, 0.08);
+  --radius: 12px;
+  --radius-lg: 18px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(16, 24, 40, 0.05);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font-family: var(--sans);
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+/* 顶栏 */
+.topbar {
+  height: 62px;
+  flex: none;
+  padding: 0 22px;
+  background: linear-gradient(180deg, #ffffff, #fbfcfd);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.brand { display: flex; align-items: center; gap: 11px; min-width: 220px; }
+.brand-mark {
+  width: 34px; height: 34px; border-radius: 10px;
+  background: linear-gradient(135deg, #0e9bb8, #4f6ee8);
+  color: #fff; font-weight: 700; font-size: 16px;
+  display: grid; place-items: center;
+  box-shadow: 0 3px 10px rgba(14, 155, 184, 0.24);
+}
+.brand-title { font-size: 15px; font-weight: 650; letter-spacing: 0.01em; }
+.brand-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.btn {
+  height: 34px; padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  font-size: 13px; font-weight: 550;
+  display: inline-flex; align-items: center; gap: 6px;
+  transition: background 120ms ease, border-color 120ms ease, transform 120ms ease;
+}
+.btn:hover { background: var(--surface-3); border-color: #b9c2d0; }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, #0e9bb8, #2b7fd6);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(14, 155, 184, 0.22);
+}
+.btn-primary:hover { background: linear-gradient(135deg, #0b8aa5, #2372c6); border-color: transparent; }
+.btn-danger { color: var(--danger); border-color: rgba(217, 75, 75, 0.28); background: var(--danger-soft); }
+.btn-danger:hover { background: rgba(217, 75, 75, 0.13); border-color: var(--danger); }
+.btn-sm { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
+
+/* 连接设置 */
+.conn {
+  flex: none;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 22px;
+}
+.conn-head {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 12px; font-weight: 650; color: var(--text-muted);
+  letter-spacing: 0.04em;
+}
+.conn-toggle { margin-left: auto; }
+.conn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.conn-grid.is-collapsed { display: none; }
+.conn-item label { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+.conn-item input {
+  width: 100%; height: 32px; padding: 0 10px;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface-2); font-size: 12px;
+}
+.conn-item input:focus { outline: none; border-color: var(--accent); background: #fff; }
+.conn-note { margin-top: 8px; font-size: 11px; color: var(--text-muted); line-height: 1.6; }
+.conn-note code { font-family: var(--mono); background: var(--surface-3); padding: 1px 5px; border-radius: 4px; }
+
+/* 主体 */
+.workspace { flex: 1; min-height: 0; display: flex; }
+.sidebar {
+  width: 188px; flex: none;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 16px 10px;
+  overflow-y: auto;
+}
+.side-title { font-size: 11px; font-weight: 650; color: var(--text-muted); padding: 0 10px 8px; letter-spacing: 0.06em; }
+.nav-item {
+  width: 100%; text-align: left;
+  padding: 9px 12px; margin-bottom: 3px;
+  border: 0; border-radius: 9px; background: transparent;
+  font-size: 13px; color: var(--text);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-item:hover { background: var(--surface-3); }
+.nav-item.is-active { background: var(--accent-soft); color: var(--accent-dark); font-weight: 650; }
+.nav-badge { font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.nav-item.is-active .nav-badge { color: var(--accent-dark); }
+
+.main {
+  flex: 1; min-width: 0;
+  overflow-y: auto;
+  padding: 22px 26px 40px;
+}
+.page-head { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 18px; }
+.page-title { font-size: 19px; font-weight: 680; margin: 0; }
+.page-desc { font-size: 12px; color: var(--text-muted); margin: 4px 0 0; }
+.page-head .btn { margin-left: auto; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  padding: 18px 20px;
+  margin-bottom: 14px;
+}
+.card-title {
+  font-size: 13px; font-weight: 650;
+  margin: 0 0 14px;
+  padding-left: 9px;
+  border-left: 3px solid var(--accent);
+  display: flex; align-items: center; gap: 8px;
+}
+.card-title .sub { font-size: 11px; font-weight: 400; color: var(--text-muted); }
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 13px 16px;
+}
+.field label { display: block; font-size: 12px; font-weight: 550; margin-bottom: 5px; }
+.field .hint { font-size: 11px; color: var(--text-muted); margin-top: 4px; line-height: 1.5; }
+.field input[type="text"], .field input[type="number"], .field select, .field textarea {
+  width: 100%; padding: 8px 10px;
+  border: 1px solid var(--border); border-radius: 9px;
+  background: var(--surface-2); font-size: 13px;
+}
+.field input:focus, .field select:focus, .field textarea:focus {
+  outline: none; border-color: var(--accent); background: #fff;
+}
+.field textarea { min-height: 76px; resize: vertical; line-height: 1.55; }
+.field textarea.mono { font-family: var(--mono); font-size: 12px; }
+.field.span-2 { grid-column: span 2; }
+.field.check {
+  display: flex; align-items: center; gap: 9px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-2);
+}
+.field.check label { margin: 0; font-size: 12px; }
+.field.check input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+/* 列表项 */
+.item-list { display: flex; flex-direction: column; gap: 10px; }
+.item-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  padding: 13px 15px;
+}
+.item-head {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 12px;
+}
+.item-index {
+  width: 24px; height: 24px; border-radius: 7px;
+  background: var(--surface-3); color: var(--text-muted);
+  font-size: 11px; font-weight: 650;
+  display: grid; place-items: center; flex: none;
+}
+.item-name { font-size: 13px; font-weight: 650; }
+.item-meta { font-size: 11px; color: var(--text-muted); font-family: var(--mono); }
+.item-tools { margin-left: auto; display: flex; gap: 5px; }
+
+/* 应用管理 */
+.apps-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 14px; align-items: start; }
+.apps-nav {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow);
+  padding: 12px; position: sticky; top: 0;
+}
+.apps-search {
+  width: 100%; height: 32px; padding: 0 10px;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface-2); font-size: 12px; margin-bottom: 10px;
+}
+.apps-search:focus { outline: none; border-color: var(--accent); background: #fff; }
+.app-row {
+  width: 100%; text-align: left;
+  border: 0; border-radius: 9px; background: transparent;
+  padding: 8px 10px; margin-bottom: 2px;
+  display: flex; align-items: center; gap: 9px;
+}
+.app-row:hover { background: var(--surface-3); }
+.app-row.is-active { background: var(--accent-soft); }
+.app-avatar {
+  width: 28px; height: 28px; border-radius: 8px; flex: none;
+  display: grid; place-items: center; color: #fff; font-size: 10px; font-weight: 650;
+}
+.app-row-text { min-width: 0; flex: 1; }
+.app-row-name { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-row-id { font-size: 10px; color: var(--text-muted); font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 源码模式 */
+.source-area {
+  width: 100%; min-height: 460px;
+  padding: 14px 16px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: #fbfcfd;
+  font-family: var(--mono); font-size: 12px; line-height: 1.65;
+  resize: vertical; tab-size: 2;
+}
+.source-area:focus { outline: none; border-color: var(--accent); background: #fff; }
+.source-note { font-size: 12px; color: var(--text-muted); margin: 0 0 12px; line-height: 1.7; }
+
+/* 状态栏 */
+.statusbar {
+  height: 36px; flex: none;
+  padding: 0 20px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  display: flex; align-items: center; gap: 10px;
+  font-size: 12px; color: var(--text-muted);
+}
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: #a5adbb; flex: none; }
+.status-dot.ok { background: var(--ok); }
+.status-dot.busy { background: var(--accent); animation: pulse 1s infinite; }
+.status-dot.err { background: var(--danger); }
+@keyframes pulse { 50% { opacity: 0.35; } }
+.status-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.status-spacer { flex: 1; }
+.status-count { font-variant-numeric: tabular-nums; }
+
+/* 日志抽屉 */
+.log-box {
+  max-height: 220px; overflow-y: auto;
+  background: #fbfcfd; border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 10px 12px; font-family: var(--mono); font-size: 11px; line-height: 1.7;
+}
+.log-line { border-bottom: 1px dashed var(--border); padding: 4px 0; word-break: break-all; }
+.log-line:last-child { border-bottom: 0; }
+.log-line.ok { color: var(--ok); }
+.log-line.err { color: var(--danger); }
+.log-time { color: var(--text-muted); margin-right: 8px; }
+
+.empty { padding: 26px; text-align: center; color: var(--text-muted); font-size: 12px; }
+
+@media (max-width: 860px) {
+  .sidebar { width: 148px; }
+  .apps-layout { grid-template-columns: 1fr; }
+  .apps-nav { position: static; }
+  .field.span-2 { grid-column: auto; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">舱</div>
+    <div>
+      <div class="brand-title">舱集 · 配置编辑器</div>
+      <div class="brand-sub">CabinHub Config Studio</div>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn" id="btn-load">读取线上配置</button>
+    <button class="btn" id="btn-import">导入本地文件</button>
+    <button class="btn" id="btn-download">下载 JSON</button>
+    <button class="btn btn-primary" id="btn-save">保存到 KStore</button>
+  </div>
+</header>
+
+<section class="conn">
+  <div class="conn-head">
+    <span>连接设置</span>
+    <button class="btn btn-sm conn-toggle" id="btn-toggle-conn">收起</button>
+  </div>
+  <div class="conn-grid" id="conn-grid">
+    <div class="conn-item">
+      <label>配置直链（APP 读取地址）</label>
+      <input type="text" id="cfg-url" />
+    </div>
+    <div class="conn-item">
+      <label>KStore access_token（uid-token，仅存本机）</label>
+      <input type="text" id="cfg-token" placeholder="例如：20495-你的令牌" />
+    </div>
+    <div class="conn-item">
+      <label>目标目录 ID（根目录填 0）</label>
+      <input type="text" id="cfg-parent" value="0" />
+    </div>
+    <div class="conn-item">
+      <label>文件名</label>
+      <input type="text" id="cfg-name" value="cabinhub-config.json" />
+    </div>
+    <div class="conn-item">
+      <label>上传节点</label>
+      <input type="text" id="cfg-upload" value="https://upload.kstore.space" />
+    </div>
+    <div class="conn-item">
+      <label>API 节点</label>
+      <input type="text" id="cfg-api" value="https://api.kstore.space" />
+    </div>
+  </div>
+  <div class="conn-note" id="conn-note">
+    access_token 在 KStore「API 管理平台」获取，格式 <code>uid-token</code>；必须与该直链所属账号一致。保存流程为「上传文件 → 移动覆盖同名文件 → 开启直链」，不会改变 APP 的读取地址。
+    <button class="btn btn-sm" id="btn-test-api" style="margin-left:8px">测试 API 与目录</button>
+  </div>
+</section>
+
+<div class="workspace">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main" id="main"></main>
+</div>
+
+<footer class="statusbar">
+  <span class="status-dot" id="status-dot"></span>
+  <span class="status-text" id="status-text">准备就绪</span>
+  <span class="status-spacer"></span>
+  <span class="status-count" id="status-count"></span>
+</footer>
+
+<input type="file" id="file-input" accept=".json,.jsonc,.txt" hidden />
+
+<script>
+'use strict';
+
+const DEFAULTS = {
+  url: 'https://gh-proxy.com/https://raw.githubusercontent.com/kudian520/CabinHub/main/config/cabinhub-config.json',
+  token: '',
+  parent: '0',
+  name: 'cabinhub-config.json',
+  upload: 'https://upload.kstore.space',
+  api: 'https://api.kstore.space',
+};
+
+const LS_KEY = 'CabinHub.configEditor.v1';
+const TABS = [
+  { id: 'meta', label: '品牌与全局' },
+  { id: 'home', label: '首页区块', count: () => cfg.home?.sections?.length || 0 },
+  { id: 'featured', label: '首页轮播', count: () => cfg.featured?.length || 0 },
+  { id: 'categories', label: '分类', count: () => cfg.categories?.length || 0 },
+  { id: 'apps', label: '应用列表', count: () => cfg.apps?.length || 0 },
+  { id: 'extras', label: '搜索与提示' },
+  { id: 'update', label: '版本更新' },
+  { id: 'api', label: 'API 与日志' },
+  { id: 'source', label: 'JSON 源码' },
+];
+
+let cfg = {};
+let rawSource = '';
+let sourceEdited = false;
+let activeTab = 'meta';
+let activeAppIndex = 0;
+let appFilter = '';
+let busy = false;
+
+/* ---------- 工具函数 ---------- */
+
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clone = (v) => JSON.parse(JSON.stringify(v));
+
+/** 剥离 JSON 中的 // 行内注释，跳过字符串内部，避免误伤 http:// */
+function stripJsonComments(text) {
+  let out = '';
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inString) {
+      out += ch;
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') { inString = true; out += ch; continue; }
+    if (ch === '/' && text[i + 1] === '/') {
+      while (i < text.length && text[i] !== '\n') i++;
+      if (i < text.length) out += '\n';
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+function parseConfig(text) {
+  const clean = stripJsonComments(text).replace(/^\uFEFF/, '');
+  const obj = JSON.parse(clean);
+  if (!obj || typeof obj !== 'object' || !Array.isArray(obj.apps)) {
+    throw new Error('配置缺少 apps 数组，不是有效的舱集配置文件');
+  }
+  return obj;
+}
+
+/** 键顺序无关的深度序列化，用于核验线上内容与待保存内容是否一致 */
+function stableJson(v) {
+  if (Array.isArray(v)) return '[' + v.map(stableJson).join(',') + ']';
+  if (v && typeof v === 'object') {
+    return '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + stableJson(v[k])).join(',') + '}';
+  }
+  return JSON.stringify(v);
+}
+
+/** access_token 规则为 uid-token，直链 /download/{uid}/... 中的数字同样是 uid */
+function uidFromToken(token) {
+  const m = String(token || '').match(/^(\d+)-/);
+  return m ? m[1] : '';
+}
+function uidFromUrl(url) {
+  const m = String(url || '').match(/\/download\/(\d+)\//);
+  return m ? m[1] : '';
+}
+
+function setByPath(path, value) {
+  const parts = String(path).split('.');
+  let node = cfg;
+  for (let i = 0; i < parts.length - 1; i++) {
+    const k = parts[i];
+    if (node[k] === undefined || node[k] === null) node[k] = /^\d+$/.test(parts[i + 1]) ? [] : {};
+    node = node[k];
+  }
+  node[parts[parts.length - 1]] = value;
+}
+
+function getByPath(path) {
+  return String(path).split('.').reduce((n, k) => (n == null ? undefined : n[k]), cfg);
+}
+
+function conn() {
+  return {
+    url: $('cfg-url').value.trim(),
+    token: $('cfg-token').value.trim(),
+    parent: $('cfg-parent').value.trim() || '0',
+    name: $('cfg-name').value.trim() || 'cabinhub-config.json',
+    upload: $('cfg-upload').value.trim().replace(/\/+$/, ''),
+    api: $('cfg-api').value.trim().replace(/\/+$/, ''),
+  };
+}
+
+function saveConn() {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify({
+      url: $('cfg-url').value, token: $('cfg-token').value, parent: $('cfg-parent').value,
+      name: $('cfg-name').value, upload: $('cfg-upload').value, api: $('cfg-api').value,
+    }));
+  } catch { /* 忽略本地存储受限 */ }
+}
+
+function loadConn() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch { /* 忽略 */ }
+  for (const k of Object.keys(DEFAULTS)) {
+    $(`cfg-${k}`).value = saved[k] !== undefined ? saved[k] : DEFAULTS[k];
+  }
+}
+
+function status(text, tone = '') {
+  $('status-text').textContent = text;
+  $('status-dot').className = 'status-dot' + (tone ? ' ' + tone : '');
+}
+function log(text, tone = '') {
+  const box = $('log-box');
+  if (!box) return;
+  const line = document.createElement('div');
+  line.className = 'log-line' + (tone ? ' ' + tone : '');
+  const t = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+  line.innerHTML = `<span class="log-time">${esc(t)}</span>${esc(text)}`;
+  box.appendChild(line);
+  while (box.children.length > 60) box.removeChild(box.firstChild);
+  box.scrollTop = box.scrollHeight;
+}
+
+function touch() {
+  sourceEdited = false;
+  saveConn();
+  render();
+}
+
+/* ---------- 通用表单控件 ---------- */
+
+function field(path, label, opts = {}) {
+  const val = getByPath(path);
+  const type = opts.type || 'text';
+  const hint = opts.hint ? `<div class="hint">${esc(opts.hint)}</div>` : '';
+  const span = opts.span ? ' span-2' : '';
+  const kindAttr = opts['data-kind'] ? ` data-kind="${esc(opts['data-kind'])}"` : '';
+  const attr = `data-path="${esc(path)}"${kindAttr}`;
+
+  if (type === 'bool') {
+    return `<div class="field check${span}">
+      <input type="checkbox" id="f-${esc(path)}" ${attr} ${val ? 'checked' : ''} />
+      <label for="f-${esc(path)}">${esc(label)}</label>
+      ${hint}
+    </div>`;
+  }
+  if (type === 'textarea' || type === 'json') {
+    const text = type === 'json'
+      ? (val === undefined || val === null ? '' : JSON.stringify(val, null, 2))
+      : (val ?? '');
+    return `<div class="field${span}">
+      <label>${esc(label)}</label>
+      <textarea class="${type === 'json' ? 'mono' : ''}" rows="${opts.rows || 3}"
+                placeholder="${esc(opts.placeholder || '')}" ${attr}>${esc(text)}</textarea>
+      ${hint}
+    </div>`;
+  }
+  if (type === 'select') {
+    const options = (opts.options || []).map((o) =>
+      `<option value="${esc(o.value)}" ${String(val ?? '') === String(o.value) ? 'selected' : ''}>${esc(o.label)}</option>`
+    ).join('');
+    return `<div class="field${span}"><label>${esc(label)}</label>
+      <select ${attr}>${options}</select>${hint}</div>`;
+  }
+  return `<div class="field${span}"><label>${esc(label)}</label>
+    <input type="${type}" value="${esc(val ?? '')}" placeholder="${esc(opts.placeholder || '')}" ${attr} />
+    ${hint}</div>`;
+}
+
+function bindFields(root) {
+  root.querySelectorAll('[data-path]').forEach((el) => {
+    const path = el.dataset.path;
+    const evt = (el.tagName === 'SELECT' || el.type === 'checkbox') ? 'change' : 'input';
+    el.addEventListener(evt, () => {
+      let val;
+      if (el.type === 'checkbox') val = el.checked;
+      else if (el.type === 'number') val = el.value === '' ? 0 : Number(el.value);
+      else if (el.dataset.kind === 'list') {
+        val = el.value.split(/[\n,，]/).map((s) => s.trim()).filter(Boolean);
+      } else if (el.dataset.kind === 'json') {
+        try { val = el.value.trim() ? JSON.parse(el.value) : []; }
+        catch { status('该字段 JSON 格式有误，暂未写入配置', 'err'); return; }
+      } else val = el.value;
+      setByPath(path, val);
+      sourceEdited = false;
+      status('已修改 ' + path, 'busy');
+    });
+  });
+}
+
+/* ---------- 列表编辑器 ---------- */
+
+function listEditor(path, label, fields, createItem, opts = {}) {
+  const arr = getByPath(path) || [];
+  const items = arr.map((item, i) => {
+    const name = opts.itemTitle ? opts.itemTitle(item, i) : `#${i + 1}`;
+    const meta = opts.itemMeta ? opts.itemMeta(item, i) : '';
+    const form = fields.map((f) => field(`${path}.${i}.${f.key}`, f.label, f)).join('');
+    return `<div class="item-card">
+      <div class="item-head">
+        <span class="item-index">${i + 1}</span>
+        <span class="item-name">${esc(name)}</span>
+        <span class="item-meta">${esc(meta)}</span>
+        <span class="item-tools">
+          <button class="btn btn-sm" data-act="up" data-path="${esc(path)}" data-idx="${i}">上移</button>
+          <button class="btn btn-sm" data-act="down" data-path="${esc(path)}" data-idx="${i}">下移</button>
+          <button class="btn btn-sm" data-act="dup" data-path="${esc(path)}" data-idx="${i}">复制</button>
+          <button class="btn btn-sm btn-danger" data-act="del" data-path="${esc(path)}" data-idx="${i}">删除</button>
+        </span>
+      </div>
+      <div class="form-grid">${form}</div>
+    </div>`;
+  }).join('');
+
+  return `<section class="card">
+    <h2 class="card-title">${esc(label)} <span class="sub">共 ${arr.length} 项</span></h2>
+    <div class="item-list">${items || '<div class="empty">暂无内容</div>'}</div>
+    <div style="margin-top:12px">
+      <button class="btn" data-act="add" data-path="${esc(path)}">+ 新增一项</button>
+    </div>
+  </section>`;
+}
+
+function bindListActions(root, creators) {
+  root.querySelectorAll('[data-act]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const act = btn.dataset.act;
+      const path = btn.dataset.path;
+      const arr = getByPath(path) || [];
+      const idx = Number(btn.dataset.idx);
+      if (act === 'add') {
+        const creator = creators[path];
+        arr.push(creator ? creator() : {});
+        setByPath(path, arr);
+      } else if (act === 'del') {
+        arr.splice(idx, 1);
+        setByPath(path, arr);
+      } else if (act === 'dup') {
+        arr.splice(idx + 1, 0, clone(arr[idx]));
+        setByPath(path, arr);
+      } else if (act === 'up' && idx > 0) {
+        [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
+        setByPath(path, arr);
+      } else if (act === 'down' && idx < arr.length - 1) {
+        [arr[idx], arr[idx + 1]] = [arr[idx + 1], arr[idx]];
+        setByPath(path, arr);
+      }
+      touch();
+    });
+  });
+}
+
+/* ---------- 各页面渲染 ---------- */
+
+function renderSidebar() {
+  $('sidebar').innerHTML = '<div class="side-title">配置分区</div>' + TABS.map((t) => {
+    const count = t.count ? t.count() : '';
+    return `<button class="nav-item ${t.id === activeTab ? 'is-active' : ''}" data-tab="${t.id}">
+      <span>${esc(t.label)}</span>${count !== '' ? `<span class="nav-badge">${count}</span>` : ''}
+    </button>`;
+  }).join('');
+  $('sidebar').querySelectorAll('[data-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => { activeTab = btn.dataset.tab; render(); });
+  });
+  const total = (cfg.apps || []).length;
+  $('status-count').textContent = `应用 ${total} · 轮播 ${(cfg.featured || []).length} · 分类 ${(cfg.categories || []).length}`;
+}
+
+function renderMeta() {
+  return `
+    <div class="page-head"><div>
+      <h1 class="page-title">品牌与全局</h1>
+      <p class="page-desc">品牌信息、全局开关与轮播节奏，修改后重开 APP 生效</p>
+    </div></div>
+    <section class="card">
+      <h2 class="card-title">品牌信息 <span class="sub">meta</span></h2>
+      <div class="form-grid">
+        ${field('meta.name', '品牌显示名')}
+        ${field('meta.packageId', '品牌标识前缀')}
+        ${field('meta.androidPackage', 'Android 应用 ID')}
+        ${field('meta.version', '展示版本号')}
+        ${field('meta.channel', '发布渠道')}
+        ${field('meta.tagline', '品牌一句话介绍')}
+        ${field('meta.defaultMode', '默认形态', { options: [{ value: 'car', label: '车机 car' }] })}
+        ${field('meta.defaultTheme', '默认主题', { options: [{ value: 'dark', label: '深色 dark' }, { value: 'light', label: '浅色 light' }] })}
+        ${field('meta.copyright', '版权信息')}
+        ${field('meta.announcement', '公告文案', { span: true })}
+      </div>
+    </section>
+    <section class="card">
+      <h2 class="card-title">全局参数 <span class="sub">config / 顶层</span></h2>
+      <div class="form-grid">
+        ${field('config.featuredIntervalMs', 'Hero 轮播间隔（毫秒）', { type: 'number', hint: '默认 6000，最小 1500' })}
+        ${field('config.requestTimeoutMs', '配置请求超时（毫秒）', { type: 'number' })}
+        ${field('config.cdnBaseUrl', 'CDN 基础地址')}
+        ${field('config.cacheTtlMinutes', '缓存分钟数（当前未启用）', { type: 'number' })}
+        ${field('config.enableInstall', '允许安装应用', { type: 'bool' })}
+        ${field('config.enableSearch', '允许搜索', { type: 'bool' })}
+        ${field('updatedAt', '配置文件更新时间（ISO 8601）', { span: true })}
+        ${field('_notes', '维护说明', { type: 'textarea', span: true, rows: 2 })}
+      </div>
+    </section>`;
+}
+
+function renderHome() {
+  return `
+    <div class="page-head"><div>
+      <h1 class="page-title">首页区块</h1>
+      <p class="page-desc">控制首页展示哪些区块、标题与最近更新行数</p>
+    </div></div>
+    ${listEditor('home.sections', '区块顺序与开关', [
+      { key: 'id', label: '区块 ID', placeholder: 'recommended / recent / category' },
+      { key: 'title', label: '标题' },
+      { key: 'subtitle', label: '副标题' },
+      { key: 'visible', label: '显示该区块', type: 'bool' },
+      { key: 'maxRows', label: '最多显示行数（0 为不限）', type: 'number' },
+    ], () => ({ id: 'recent', title: '新区块', subtitle: '', visible: true }), {
+      itemTitle: (it) => it.title || it.id || '未命名区块',
+      itemMeta: (it) => it.id || '',
+    })}`;
+}
+
+function renderFeatured() {
+  const appOptions = [{ value: '', label: '请选择应用' }].concat(
+    (cfg.apps || []).map((a) => ({ value: a.id, label: `${a.name}（${a.id}）` }))
+  );
+  return `
+    <div class="page-head"><div>
+      <h1 class="page-title">首页轮播</h1>
+      <p class="page-desc">featured 多于 1 条即形成 Hero 轮播，appId 必须是应用列表中的真实 ID</p>
+    </div></div>
+    ${listEditor('featured', '轮播幻灯片', [
+      { key: 'appId', label: '关联应用 ID', type: 'select', options: appOptions },
+      { key: 'kicker', label: '上方小标签' },
+      { key: 'title', label: '主标题' },
+      { key: 'subtitle', label: '副标题', span: true },
+      { key: 'bannerUrl', label: '横幅图片地址', span: true },
+      { key: 'primaryAction', label: '主按钮动作', placeholder: 'auto' },
+    ], () => ({ appId: cfg.apps?.[0]?.id || '', kicker: '舱集精选', title: '', subtitle: '', bannerUrl: '', primaryAction: 'auto' }), {
+      itemTitle: (it) => it.title || it.appId || '未命名轮播',
+      itemMeta: (it) => it.appId || '',
+    })}`;
+}
+
+function renderCategories() {
+  return `
+    <div class="page-head"><div>
+      <h1 class="page-title">分类</h1>
+      <p class="page-desc">顶栏分类导航的数据来源，id 会被应用的 category 字段引用</p>
+    </div></div>
+    ${listEditor('categories', '分类列表', [
+      { key: 'id', label: '分类 ID' },
+      { key: 'name', label: '分类名称' },
+      { key: 'subtitle', label: '副标题', span: true },
+    ], () => ({ id: '', name: '新分类', subtitle: '' }), {
+      itemTitle: (it) => it.name || '未命名分类',
+      itemMeta: (it) => it.id || '',
+    })}`;
+}
+
+function renderApps() {
+  const apps = cfg.apps || [];
+  const q = appFilter.trim().toLowerCase();
+  const visible = apps.map((a, i) => ({ a, i }))
+    .filter(({ a }) => !q || `${a.name || ''} ${a.id || ''} ${a.category || ''}`.toLowerCase().includes(q));
+  if (activeAppIndex >= apps.length) activeAppIndex = Math.max(0, apps.length - 1);
+  const cur = apps[activeAppIndex] || {};
+  const p = `apps.${activeAppIndex}`;
+
+  const rows = visible.map(({ a, i }) => {
+    const color = (a.iconGradient || '').match(/#[0-9a-f]{6}/i)?.[0] || '#0e9bb8';
+    return `<button class="app-row ${i === activeAppIndex ? 'is-active' : ''}" data-app-idx="${i}">
+      <span class="app-avatar" style="background:${esc(color)}">${esc((a.iconText || a.name || '应').slice(0, 2))}</span>
+      <span class="app-row-text">
+        <div class="app-row-name">${esc(a.name || '未命名')}</div>
+        <div class="app-row-id">${esc(a.id || '')}</div>
+      </span>
+    </button>`;
+  }).join('');
+
+  const detail = apps.length ? `
+    <div>
+      <section class="card">
+        <h2 class="card-title">基本信息 <span class="sub">${esc(cur.id || '')}</span></h2>
+        <div class="form-grid">
+          ${field(`${p}.id`, '应用 ID', { hint: '唯一标识，详情页路由与 featured.appId 均引用它' })}
+          ${field(`${p}.name`, '应用名称')}
+          ${field(`${p}.packageName`, '安装包名')}
+          ${field(`${p}.category`, '所属分类 ID')}
+          ${field(`${p}.developer`, '开发者')}
+          ${field(`${p}.version`, '版本号')}
+          ${field(`${p}.versionCode`, '版本码', { type: 'number' })}
+          ${field(`${p}.sizeMB`, '安装包大小（MB）', { type: 'number' })}
+          ${field(`${p}.rating`, '评分', { type: 'number' })}
+          ${field(`${p}.installs`, '安装量文案')}
+          ${field(`${p}.updatedAt`, '更新日期（YYYY-MM-DD）', { hint: '首页「最近更新」按此倒序排列' })}
+        </div>
+      </section>
+      <section class="card">
+        <h2 class="card-title">展示内容</h2>
+        <div class="form-grid">
+          ${field(`${p}.iconText`, '图标文字')}
+          ${field(`${p}.iconUrl`, '图标图片地址', { span: true })}
+          ${field(`${p}.iconGradient`, '图标渐变', { span: true })}
+          ${field(`${p}.bannerUrl`, '横幅图片地址', { span: true })}
+          ${field(`${p}.tagline`, '一句话亮点')}
+          ${field(`${p}.description`, '应用简介', { type: 'textarea', span: true, rows: 3 })}
+          ${field(`${p}.highlights`, '亮点标签（逗号或换行分隔）', { type: 'textarea', span: true, rows: 2, 'data-kind': 'list' })}
+          ${field(`${p}.permissions`, '权限列表（逗号或换行分隔）', { type: 'textarea', span: true, rows: 2, 'data-kind': 'list' })}
+          ${field(`${p}.screenshots`, '截图地址列表（JSON 数组）', { type: 'json', span: true, rows: 2, 'data-kind': 'json' })}
+          ${field(`${p}.targetModes`, '可用形态（JSON 数组）', { type: 'json', span: true, rows: 2, 'data-kind': 'json' })}
+        </div>
+      </section>
+      <section class="card">
+        <h2 class="card-title">下载与开关</h2>
+        <div class="form-grid">
+          ${field(`${p}.downloadUrl`, 'APK 下载地址', { span: true })}
+          ${field(`${p}.downloadMd5`, '下载 MD5', { span: true })}
+          ${field(`${p}.updateNotes`, '更新说明', { type: 'textarea', span: true, rows: 2 })}
+          ${field(`${p}.showInHomeRecommend`, '在首页「为你推荐」显示', { type: 'bool' })}
+          ${field(`${p}.installed`, '默认已安装', { type: 'bool' })}
+          ${field(`${p}.updateAvailable`, '默认有更新', { type: 'bool' })}
+        </div>
+      </section>
+    </div>` : '<div class="card"><div class="empty">应用列表为空，点击左侧「新增应用」</div></div>';
+
+  return `
+    <div class="page-head"><div>
+      <h1 class="page-title">应用列表</h1>
+      <p class="page-desc">共 ${apps.length} 个应用，左侧选择后编辑右侧字段</p>
+    </div>
+    <button class="btn" id="btn-add-app">+ 新增应用</button></div>
+    <div class="apps-layout">
+      <div class="apps-nav">
+        <input class="apps-search" id="apps-search" placeholder="搜索名称 / ID / 分类" value="${esc(appFilter)}" />
+        ${rows || '<div class="empty">没有匹配的应用</div>'}
+      </div>
+      ${detail}
+    </div>`;
+}
+
+function renderExtras() {
+  const hintFields = [
+    { key: 'key', label: '按键提示' },
+    { key: 'action', label: '动作说明' },
+  ];
+  const navFields = [
+    { key: 'id', label: '导航 ID' },
+    { key: 'label', label: '显示名称' },
+    { key: 'route', label: '路由', placeholder: 'home / category / search / manager' },
+  ];
+  return `
+    <div class="page-head"><div>
+      <h1 class="page-title">搜索与提示</h1>
+      <p class="page-desc">热词、底部键帽提示与顶部导航文案</p>
+    </div></div>
+    <section class="card">
+      <h2 class="card-title">搜索热词 <span class="sub">searchHotWords</span></h2>
+      ${field('searchHotWords', '热词列表（逗号或换行分隔）', {
+        type: 'textarea', span: true, rows: 3, 'data-kind': 'list',
+      })}
+    </section>
+    ${listEditor('remoteHints', '遥控器按键提示', hintFields, () => ({ key: '', action: '' }), {
+      itemTitle: (it) => it.key || '按键',
+      itemMeta: (it) => it.action || '',
+    })}
+    ${listEditor('navigation', '顶部导航', navFields, () => ({ id: '', label: '', route: 'home' }), {
+      itemTitle: (it) => it.label || it.id || '导航项',
+      itemMeta: (it) => it.route || '',
+    })}`;
+}
+
+function renderUpdate() {
+  return `
+    <div class="page-head"><div>
+      <h1 class="page-title">APP 自身版本更新</h1>
+      <p class="page-desc">设置页「检查更新」读取此节点；版本号高于当前 APK 时弹窗提示</p>
+    </div></div>
+    <section class="card">
+      <h2 class="card-title">appUpdate</h2>
+      <div class="form-grid">
+        ${field('appUpdate.version', '最新版本号', { hint: '例如 0.2.1，留空则按 meta.version 比较' })}
+        ${field('appUpdate.downloadUrl', '最新版 APK 下载地址', { span: true, hint: '留空时只提示新版本，不自动下载' })}
+        ${field('appUpdate.releaseNotes', '更新说明', { type: 'textarea', span: true, rows: 3 })}
+      </div>
+    </section>`;
+}
+
+function renderApi() {
+  return `
+    <div class="page-head"><div>
+      <h1 class="page-title">KStore API 与操作日志</h1>
+      <p class="page-desc">远程保存原理、curl 等价命令与最近操作记录</p>
+    </div></div>
+    <section class="card">
+      <h2 class="card-title">远程修改原理 <span class="sub">无需额外服务器</span></h2>
+      <div class="source-note">
+        KStore 没有「原地编辑文件」接口，但支持上传与自动覆盖，因此保存一次配置分三步：<br />
+        1. <code>POST {upload}/upload/{目录ID}?access_token=...</code> 以 multipart 的 <code>file</code> 字段上传新的 <code>cabinhub-config.json</code>；<br />
+        2. <code>POST {api}/api/v1/file/move</code> 带 <code>fileId=新文件ID</code>、<code>dstFileId=目录ID</code>，文档明确「文件移动将自动覆盖」同名文件；<br />
+        3. <code>POST {api}/api/v1/file/direct</code> 带 <code>fileId=新文件ID</code>、<code>isDirect=1</code>，确保公开直链保持开启。<br />
+        由于直链按 <code>/download/用户ID/文件名</code> 访问，只要文件名不变，APP 的配置地址永远不用改。
+      </div>
+    </section>
+    <section class="card">
+      <h2 class="card-title">等价 curl 命令 <span class="sub">排查用</span></h2>
+      <textarea class="source-area mono" id="curl-box" rows="9" readonly></textarea>
+    </section>
+    <section class="card">
+      <h2 class="card-title">操作日志</h2>
+      <div class="log-box" id="log-box"></div>
+    </section>`;
+}
+
+function renderSource() {
+  const text = sourceEdited ? rawSource : JSON.stringify(cfg, null, 2);
+  return `
+    <div class="page-head"><div>
+      <h1 class="page-title">JSON 源码</h1>
+      <p class="page-desc">可直接编辑带 // 中文注释的 JSONC，保存时优先使用此处的源码内容</p>
+    </div>
+    <button class="btn" id="btn-format-source">格式化</button></div>
+    <section class="card">
+      <p class="source-note">APP 内置注释剥离器，因此服务器上的文件保留 <code>//</code> 中文注释也没问题；若希望给标准 JSON 解析器用，可点「格式化」输出无注释的纯 JSON。</p>
+      <textarea class="source-area" id="source-area" spellcheck="false">${esc(text)}</textarea>
+    </section>`;
+}
+
+function render() {
+  renderSidebar();
+  const body = $('main');
+  let html = '';
+  switch (activeTab) {
+    case 'meta': html = renderMeta(); break;
+    case 'home': html = renderHome(); break;
+    case 'featured': html = renderFeatured(); break;
+    case 'categories': html = renderCategories(); break;
+    case 'apps': html = renderApps(); break;
+    case 'extras': html = renderExtras(); break;
+    case 'update': html = renderUpdate(); break;
+    case 'api': html = renderApi(); break;
+    case 'source': html = renderSource(); break;
+  }
+  body.innerHTML = html;
+  bindFields(body);
+  bindListActions(body, {
+    'home.sections': () => ({ id: 'recent', title: '新区块', subtitle: '', visible: true }),
+    'featured': () => ({ appId: cfg.apps?.[0]?.id || '', kicker: '舱集精选', title: '', subtitle: '', bannerUrl: '', primaryAction: 'auto' }),
+    'categories': () => ({ id: '', name: '新分类', subtitle: '' }),
+    'remoteHints': () => ({ key: '', action: '' }),
+    'navigation': () => ({ id: '', label: '', route: 'home' }),
+  });
+
+  if (activeTab === 'apps') {
+    $('apps-search')?.addEventListener('input', (e) => { appFilter = e.target.value; render(); $('apps-search').focus(); });
+    body.querySelectorAll('[data-app-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => { activeAppIndex = Number(btn.dataset.appIdx); render(); });
+    });
+    $('btn-add-app')?.addEventListener('click', () => {
+      const n = cfg.apps.length;
+      cfg.apps.push({
+        id: `app-${Date.now().toString(36)}`, name: '新应用', packageName: '', category: cfg.categories?.[1]?.id || 'nav',
+        developer: '舱集出行实验室', version: '1.0.0', versionCode: 1, sizeMB: 10, rating: 4.5, installs: '100',
+        updatedAt: new Date().toISOString().slice(0, 10), iconText: '新', iconUrl: '', iconGradient: 'linear-gradient(135deg, #1d6fd6, #31c5e8)',
+        bannerUrl: '', screenshots: [], tagline: '', description: '', highlights: [], permissions: [],
+        showInHomeRecommend: false, targetModes: ['car'], downloadUrl: '', downloadMd5: '', updateNotes: '',
+        installed: false, updateAvailable: false,
+      });
+      activeAppIndex = n;
+      touch();
+    });
+  }
+  if (activeTab === 'source') {
+    const area = $('source-area');
+    area.addEventListener('input', () => { rawSource = area.value; sourceEdited = true; status('源码已修改，保存时生效', 'busy'); });
+    $('btn-format-source')?.addEventListener('click', () => {
+      try {
+        cfg = parseConfig(area.value);
+        rawSource = JSON.stringify(cfg, null, 2);
+        sourceEdited = false;
+        render();
+        status('已格式化为无注释标准 JSON', 'ok');
+      } catch (e) { status('源码解析失败：' + e.message, 'err'); }
+    });
+  }
+  if (activeTab === 'api') {
+    const c = conn();
+    $('curl-box').value =
+`FILE="cabinhub-config.json"
+TOKEN="${c.token || '<你的 access_token>'}"
+
+# 1. 上传到目录 ${c.parent}
+curl -X POST "${c.upload}/upload/${c.parent}?access_token=\${TOKEN}" -F "file=@\${FILE}"
+
+# 2. 用返回 data.id 移动覆盖同名文件（上传本身不覆盖，必须执行此步）
+curl -X POST "${c.api}/api/v1/file/move" \\
+  -d "access_token=\${TOKEN}" -d "fileId=<新文件ID>" -d "dstFileId=${c.parent}"
+
+# 3. 开启直链
+curl -X POST "${c.api}/api/v1/file/direct" \\
+  -d "access_token=\${TOKEN}" -d "fileId=<新文件ID>" -d "isDirect=1"`;
+  }
+}
+
+/* ---------- 网络操作 ---------- */
+
+function setBusy(flag, text) {
+  busy = flag;
+  ['btn-load', 'btn-save', 'btn-download', 'btn-import', 'btn-test-api'].forEach((id) => {
+    const el = $(id); if (el) el.disabled = flag;
+  });
+  status(text || (flag ? '处理中…' : '准备就绪'), flag ? 'busy' : 'ok');
+}
+
+async function loadRemote() {
+  const c = conn();
+  setBusy(true, '正在读取线上配置…');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(c.url + (c.url.includes('?') ? '&' : '?') + 't=' + Date.now(),
+      { cache: 'no-store', signal: controller.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const text = await res.text();
+    cfg = parseConfig(text);
+    rawSource = text;
+    sourceEdited = false;
+    activeAppIndex = 0;
+    render();
+    setBusy(false, `已读取线上配置：${cfg.apps?.length || 0} 个应用`);
+    log('读取线上配置成功：' + c.url, 'ok');
+  } catch (e) {
+    setBusy(false, '读取失败：' + e.message);
+    log('读取失败：' + e.message, 'err');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function postForm(url, params) {
+  const body = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) body.append(k, String(v));
+  return fetch(url, { method: 'POST', body }).then(async (res) => {
+    let data;
+    try { data = await res.json(); } catch { throw new Error(`HTTP ${res.status} 返回非 JSON`); }
+    if (!res.ok || data.status !== 200) {
+      throw new Error(data.msg || data.message || `HTTP ${res.status}`);
+    }
+    return data;
+  });
+}
+
+function exportText() {
+  if (activeTab === 'source' && sourceEdited) return rawSource;
+  return JSON.stringify(cfg, null, 2) + '\n';
+}
+
+async function saveToKStore() {
+  const c = conn();
+  if (!c.token) {
+    setBusy(false, '请先填写 KStore access_token');
+    log('未填写 access_token，无法调用上传接口', 'err');
+    activeTab = 'api'; render();
+    $('cfg-token')?.focus();
+    return;
+  }
+  const tokenUid = uidFromToken(c.token);
+  const linkUid = uidFromUrl(c.url);
+  if (!tokenUid) {
+    setBusy(false, 'access_token 格式应为 uid-token');
+    log('access_token 格式不符合 uid-token（例如 20495-xxxxxxxx），请到 KStore「API 管理平台」重新复制', 'err');
+    activeTab = 'api'; render();
+    return;
+  }
+  if (linkUid && tokenUid !== linkUid) {
+    const msg = `token 属于用户 ${tokenUid}，但配置直链属于用户 ${linkUid}：无法覆盖该直链指向的文件。请切换到 uid=${linkUid} 的 KStore 账号获取 token，或改用自己账号的配置文件直链`;
+    setBusy(false, '保存中止：token 与直链账号不一致');
+    log(msg, 'err');
+    activeTab = 'api'; render();
+    return;
+  }
+
+  try { if (activeTab === 'source' && sourceEdited) cfg = parseConfig(rawSource); }
+  catch (e) { status('源码解析失败：' + e.message, 'err'); return; }
+
+  const text = exportText();
+  let expectedCfg;
+  try { expectedCfg = parseConfig(text); } catch (e) { status('导出内容无效：' + e.message, 'err'); return; }
+  const expectedJson = stableJson(expectedCfg);
+
+  setBusy(true, '正在上传到 KStore…');
+  try {
+    // 1) 先查目标目录里的旧同名文件，作为覆盖失败时的降级依据
+    let oldFile = null;
+    try {
+      const listRes = await fetch(`${c.api}/api/v1/file/list/${encodeURIComponent(c.parent)}?access_token=${encodeURIComponent(c.token)}`);
+      const listData = await listRes.json();
+      if (listRes.ok && listData.status === 200) {
+        oldFile = (listData.data?.list || []).find((f) => f.name === c.name && f.type === 'file') || null;
+        log(oldFile
+          ? `目标目录已有同名文件：${c.name}（id=${oldFile.id}，直链=${oldFile.direct}）`
+          : `目标目录暂无 ${c.name}，将新建`, 'ok');
+      }
+    } catch (e) { log('列目录跳过：' + e.message, 'busy'); }
+
+    // 2) 上传新文件（注意：上传接口本身不保证覆盖同名文件）
+    const fd = new FormData();
+    fd.append('file', new File([text], c.name, { type: 'application/json' }));
+    const uploadUrl = `${c.upload}/upload/${c.parent}?access_token=${encodeURIComponent(c.token)}`;
+    const upRes = await fetch(uploadUrl, { method: 'POST', body: fd });
+    let upData;
+    try { upData = await upRes.json(); } catch { throw new Error(`上传返回 HTTP ${upRes.status}`); }
+    if (!upRes.ok || upData.status !== 200) throw new Error(upData.msg || `上传失败 HTTP ${upRes.status}`);
+    const fileId = upData.data?.id;
+    if (!fileId) throw new Error('上传成功但未返回文件 ID');
+    log(`上传成功：${c.name}，fileId=${fileId}，parentId=${upData.data.parentId}，size=${upData.data.size}`, 'ok');
+
+    // 3) 无条件执行「移动自动覆盖」：KStore 文档明确只有移动文件才会覆盖同名文件
+    let covered = false;
+    setBusy(true, '正在覆盖目标文件…');
+    try {
+      await postForm(`${c.api}/api/v1/file/move`, {
+        access_token: c.token, fileId, dstFileId: c.parent,
+      });
+      covered = true;
+      log(`移动覆盖成功：fileId=${fileId} → 目录 ${c.parent}`, 'ok');
+    } catch (moveErr) {
+      log('移动覆盖未成功：' + moveErr.message, 'err');
+      if (oldFile && oldFile.id !== fileId) {
+        setBusy(true, '降级：删除旧文件并重命名新文件…');
+        await postForm(`${c.api}/api/v1/file/delete`, {
+          access_token: c.token, fileId: oldFile.id,
+        });
+        log(`已删除旧文件 id=${oldFile.id}`, 'ok');
+        await postForm(`${c.api}/api/v1/file/rename`, {
+          access_token: c.token, fileId, name: c.name,
+        });
+        log(`已将新文件 id=${fileId} 重命名为 ${c.name}`, 'ok');
+        covered = true;
+      } else {
+        throw moveErr;
+      }
+    }
+
+    // 4) 确保新文件开启公开直链
+    setBusy(true, '正在确保公开直链…');
+    await postForm(`${c.api}/api/v1/file/direct`, {
+      access_token: c.token, fileId, isDirect: 1,
+    });
+    log(`直链已开启：fileId=${fileId}，覆盖方式=${covered ? '已执行' : '未确认'}`, 'ok');
+
+    // 5) 核验线上内容；不一致时保留当前编辑内容，不用旧配置覆盖页面
+    setBusy(true, '正在核验线上内容…');
+    let verifyText = '';
+    let verifyCfg = null;
+    for (let i = 0; i < 3; i++) {
+      const verify = await fetch(c.url + (c.url.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
+      verifyText = await verify.text();
+      if (!verify.ok) throw new Error(`核验失败 HTTP ${verify.status}`);
+      try { verifyCfg = parseConfig(verifyText); } catch { verifyCfg = null; }
+      if (verifyCfg && stableJson(verifyCfg) === expectedJson) break;
+      if (i < 2) await new Promise((r) => setTimeout(r, 700));
+    }
+    if (!verifyCfg || stableJson(verifyCfg) !== expectedJson) {
+      const line = `线上轮播 ${verifyCfg?.featured?.length ?? '?'} 条，待保存 ${expectedCfg.featured?.length || 0} 条`;
+      setBusy(false, '线上内容仍是旧版，编辑内容已保留');
+      log('核验不一致：' + line, 'err');
+      log('排查：确认 token 属于直链 uid=' + (linkUid || '?') + '、目标目录 ID 为 ' + c.parent + '；若 KStore 节点有缓存，稍等再保存一次', 'err');
+      return;
+    }
+    rawSource = verifyText;
+    cfg = verifyCfg;
+    sourceEdited = false;
+    render();
+    setBusy(false, '已保存并核验：重开 APP 即生效');
+    log('线上核验通过，配置已生效', 'ok');
+  } catch (e) {
+    setBusy(false, '保存失败：' + e.message);
+    log('保存失败：' + e.message + '（编辑内容已保留，可在「API 与日志」查看等价 curl 命令）', 'err');
+  }
+}
+
+async function testApi() {
+  const c = conn();
+  if (!c.token) { status('请先填写 access_token', 'err'); return; }
+  const tokenUid = uidFromToken(c.token);
+  const linkUid = uidFromUrl(c.url);
+  log(`诊断：token uid=${tokenUid || '未知'}，直链 uid=${linkUid || '未知'}，目标目录=${c.parent}`, tokenUid && linkUid && tokenUid !== linkUid ? 'err' : '');
+  if (tokenUid && linkUid && tokenUid !== linkUid) {
+    log('注意：token 与配置直链不属于同一账号，无法覆盖该直链文件', 'err');
+  }
+  setBusy(true, '正在检查 API 与目录…');
+  try {
+    const res = await fetch(`${c.api}/api/v1/file/list/${c.parent}?access_token=${encodeURIComponent(c.token)}`);
+    const data = await res.json();
+    if (!res.ok || data.status !== 200) throw new Error(data.msg || `HTTP ${res.status}`);
+    const list = data.data?.list || [];
+    const hit = list.find((f) => f.name === c.name);
+    log(`API 正常：目录 ${c.parent} 共 ${list.length} 项；${hit ? `找到 ${c.name}（id=${hit.id}，直链=${hit.direct}）` : `未找到 ${c.name}`}`, 'ok');
+    setBusy(false, hit ? `API 正常，目标文件 id=${hit.id}` : 'API 正常，但目标目录下未找到同名文件');
+  } catch (e) {
+    setBusy(false, 'API 检查失败：' + e.message);
+    log('API 检查失败：' + e.message, 'err');
+  }
+}
+
+function downloadJson() {
+  const text = exportText();
+  const blob = new Blob([text], { type: 'application/json;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = conn().name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  status('已下载 ' + conn().name, 'ok');
+}
+
+/* ---------- 事件绑定 ---------- */
+
+$('btn-toggle-conn').addEventListener('click', () => {
+  const grid = $('conn-grid');
+  grid.classList.toggle('is-collapsed');
+  $('btn-toggle-conn').textContent = grid.classList.contains('is-collapsed') ? '展开' : '收起';
+});
+['url', 'token', 'parent', 'name', 'upload', 'api'].forEach((k) => {
+  $(`cfg-${k}`).addEventListener('change', saveConn);
+});
+$('btn-load').addEventListener('click', loadRemote);
+$('btn-save').addEventListener('click', saveToKStore);
+$('btn-download').addEventListener('click', downloadJson);
+$('btn-test-api').addEventListener('click', testApi);
+$('btn-import').addEventListener('click', () => $('file-input').click());
+$('file-input').addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    cfg = parseConfig(text);
+    rawSource = text;
+    sourceEdited = false;
+    activeAppIndex = 0;
+    render();
+    status(`已导入 ${file.name}：${cfg.apps.length} 个应用`, 'ok');
+    log('导入本地文件：' + file.name, 'ok');
+  } catch (err) {
+    status('导入失败：' + err.message, 'err');
+  }
+  e.target.value = '';
+});
+
+loadConn();
+render();
+loadRemote();
+</script>
+</body>
+</html>

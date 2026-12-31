@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  舱集 · Android Automotive 车机原生壳清单（预留）
+  声明 android.hardware.type.automotive，并关闭对触屏的依赖；
+  行驶中可通过 CarDrivingStateManager 读取驾驶状态，向 WebView 注入 window.CABINHUB_DRIVING=true，
+  由 config/app.config.js 的 MODE_PROFILES.car 安全约束接管交互。
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="CabinHub">
+
+    <uses-feature android:name="android.hardware.type.automotive" android:required="true" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application
+        android:allowBackup="true"
+        android:label="舱集"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@style/Theme.CabinHub.Car">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:screenOrientation="landscape">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

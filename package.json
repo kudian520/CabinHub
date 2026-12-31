@@ -1,0 +1,15 @@
+{
+  "name": "CabinHub",
+  "displayName": "舱集",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "车机与 TV 双形态遥控器驱动应用市场框架",
+  "scripts": {
+    "start": "node scripts/serve.js 4173",
+    "dev": "node scripts/serve.js 4173"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
