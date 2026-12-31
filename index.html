@@ -6,6 +6,7 @@
   <meta name="application-name" content="舱集">
   <meta name="mobile-web-app-capable" content="yes">
   <title>舱集 · CabinHub</title>
+  <style>html,body{margin:0;background:#090d14}</style>
   <link rel="stylesheet" href="./src/styles/tokens.css">
   <link rel="stylesheet" href="./src/styles/base.css">
   <link rel="stylesheet" href="./src/styles/layout.css">
@@ -13,6 +14,99 @@
 <body>
   <div id="app"></div>
   <noscript>舱集需要启用 JavaScript 才能运行。</noscript>
+
+  <!-- 启动进度屏：在业务配置加载完成前立即显示，避免慢网空屏 -->
+  <div class="boot-screen" id="boot-screen" role="status" aria-live="polite">
+    <div class="boot-inner">
+      <svg class="boot-mark" viewBox="0 0 96 96" aria-hidden="true">
+        <defs>
+          <linearGradient id="boot-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#54cfe8" />
+            <stop offset="1" stop-color="#7b9cff" />
+          </linearGradient>
+        </defs>
+        <rect x="2" y="2" width="92" height="92" rx="22" fill="#0f1826" stroke="rgba(84,207,232,0.28)" stroke-width="1.5" />
+        <path d="M24 66 V44 A24 24 0 0 1 72 44 V66" fill="none" stroke="url(#boot-grad)" stroke-width="3.2" stroke-linecap="round" />
+        <path d="M32 66 V45 A16 16 0 0 1 64 45 V66" fill="none" stroke="url(#boot-grad)" stroke-width="2" opacity="0.55" stroke-linecap="round" />
+        <rect x="39" y="41" width="8" height="8" rx="2.4" fill="url(#boot-grad)" />
+        <rect x="50" y="41" width="8" height="8" rx="2.4" fill="url(#boot-grad)" opacity="0.75" />
+        <rect x="39" y="52" width="8" height="8" rx="2.4" fill="url(#boot-grad)" opacity="0.75" />
+        <rect x="50" y="52" width="8" height="8" rx="2.4" fill="url(#boot-grad)" opacity="0.55" />
+        <line x1="22" y1="70" x2="74" y2="70" stroke="url(#boot-grad)" stroke-width="2.6" stroke-linecap="round" />
+      </svg>
+      <div class="boot-brand">舱集</div>
+      <div class="boot-sub">CabinHub · 车机上的应用市场</div>
+      <div class="boot-track"><div class="boot-fill" id="boot-fill"></div></div>
+      <div class="boot-status" id="boot-status">正在连接配置服务…</div>
+    </div>
+  </div>
+  <script>
+  (function () {
+    // 尽早套用已保存的主题与跟随时间规则，避免加载屏与主界面主题跳变
+    try {
+      var params = new URLSearchParams(location.search);
+      var saved = JSON.parse(localStorage.getItem('CabinHub.state.v1') || '{}');
+      var follow = saved.themeFollowTime !== false;
+      var hour = new Date().getHours();
+      var theme = params.get('theme');
+      if (theme !== 'light' && theme !== 'dark') {
+        theme = follow ? (hour >= 7 && hour < 18 ? 'light' : 'dark') : saved.theme;
+      }
+      if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+    } catch (e) { /* 忽略存储受限 */ }
+
+    var screen = document.getElementById('boot-screen');
+    var fill = document.getElementById('boot-fill');
+    var status = document.getElementById('boot-status');
+    var pct = 6;
+    var done = false;
+    var timer = null;
+
+    function paint() { if (fill) fill.style.width = pct + '%'; }
+    paint();
+    // 平滑推进到 88%，真实节点进度由 CabinHubBoot.setProgress 覆盖
+    timer = setInterval(function () {
+      if (done) return;
+      if (pct < 88) {
+        pct += pct < 40 ? 3 : (pct < 70 ? 1.6 : 0.8);
+        paint();
+      }
+      if (pct > 20 && status && status.textContent === '正在连接配置服务…') {
+        status.textContent = '网络较慢，正在连接…';
+      }
+    }, 320);
+
+    window.CabinHubBoot = {
+      setProgress: function (value, text) {
+        if (done) return;
+        if (typeof value === 'number') {
+          pct = Math.max(pct, Math.min(92, value));
+          paint();
+        }
+        if (text && status) status.textContent = text;
+      },
+      finish: function () {
+        if (done) return;
+        done = true;
+        clearInterval(timer);
+        pct = 100;
+        paint();
+        if (status) status.textContent = '配置已就绪';
+        screen.classList.add('is-done');
+        setTimeout(function () { screen.remove(); }, 260);
+      },
+      fail: function (message) {
+        if (done) return;
+        done = true;
+        clearInterval(timer);
+        if (status) {
+          status.textContent = message || '启动失败';
+          status.classList.add('is-error');
+        }
+      }
+    };
+  })();
+  </script>
   <script type="module" src="./src/core/bootstrap.js"></script>
 </body>
 </html>

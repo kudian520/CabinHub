@@ -4,7 +4,7 @@
 
 - Android 应用 ID：`CabinHub.tv`
 - 当前形态：车机（`car`）；TV 形态相关功能已暂时移除，保留恢复可能
-- 当前版本：`0.2.4`（versionCode 204）
+- 当前版本：`0.2.5`（versionCode 205）
 
 ## 示例图
 
@@ -29,6 +29,7 @@
 - **搜索**：支持中文、全拼与首字母匹配（如 `导航` / `daohang` / `dh`），草稿与提交分离，点「搜索」出结果，并为遥控器提供屏幕拼音键盘。
 - **设置页**：主题跟随时间（默认开启，07:00–18:00 浅色，其余深色）、主题外观、字体大小、清除缓存、关于舱集（含在线更新）。
 - **APP 在线更新**：以 GitHub Releases API 为唯一数据源，冷启动延迟 2.5 秒静默检查，支持「忽略此版本」、红点提示、下载进度与系统安装；API 查询与 APK 下载均支持多代理候选依次回退，最后兜底直连。
+- **启动进度屏**：配置加载期间立即显示品牌启动屏与真实节点进度，慢网或代理切换时不会空屏；按已保存主题呈现深浅两套配色，加载完成后自动淡出。
 - **低配车机友好**：零依赖原生 ES Module Web 内核 + WebView 原生壳；手动接管滚动与惯性、一次遍历收集焦点候选、图片懒加载、安装进度局部 DOM 更新、内存紧张时停止动画。
 
 ## 目录结构
@@ -81,7 +82,7 @@ build-release.bat
 ```
 
 - 版本号单一真源：`config/cabinhub-config.json` 的 `meta.version`（`major.minor.patch`）；打包前 `scripts/version-sync.mjs` 自动同步 `appUpdate.version` 并派生 `versionCode = major*10000 + minor*100 + patch`。
-- APK 命名：`CabinHub-{端}-v{版本}-{类型}-{yyyyMMdd}-{HHmm}`，例如 `CabinHub-car-v0.2.4-release-20261231-1758`。
+- APK 命名：`CabinHub-{端}-v{版本}-{类型}-{yyyyMMdd}-{HHmm}`，例如 `CabinHub-car-v0.2.5-release-20261231-1810`。
 
 ## 下载
 

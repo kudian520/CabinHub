@@ -203,6 +203,79 @@ h1, h2, h3, p {
   transition: width 220ms linear;
 }
 
+/* 启动进度屏：业务配置网络加载期间立即显示，避免空屏；零外部资源、低配友好 */
+.boot-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  color: var(--text, #f2f6fc);
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 42%, rgba(84, 207, 232, 0.09), transparent 70%),
+    linear-gradient(180deg, #0d1420, #090d14);
+  opacity: 1;
+  transition: opacity 240ms ease;
+}
+.boot-screen.is-done { opacity: 0; pointer-events: none; }
+.boot-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(320px, 82vw);
+}
+.boot-mark {
+  width: 78px;
+  height: 78px;
+  filter: drop-shadow(0 10px 26px rgba(84, 207, 232, 0.18));
+}
+.boot-brand {
+  margin-top: 20px;
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
+}
+.boot-sub {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--text-muted, #9db0c7);
+  letter-spacing: 0.03em;
+}
+.boot-track {
+  width: 100%;
+  height: 4px;
+  margin-top: 32px;
+  border-radius: 999px;
+  background: rgba(214, 232, 255, 0.1);
+  overflow: hidden;
+}
+.boot-fill {
+  height: 100%;
+  width: 6%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #54cfe8, #7b9cff);
+  box-shadow: 0 0 12px rgba(84, 207, 232, 0.45);
+  transition: width 260ms ease;
+}
+.boot-status {
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--text-muted, #9db0c7);
+  text-align: center;
+}
+.boot-status.is-error { color: var(--danger, #f28b8b); }
+
+:root[data-theme="light"] .boot-screen {
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 42%, rgba(13, 147, 184, 0.07), transparent 70%),
+    linear-gradient(180deg, #f6f9fd, #e9eff7);
+}
+:root[data-theme="light"] .boot-mark {
+  filter: drop-shadow(0 8px 20px rgba(13, 147, 184, 0.14));
+}
+:root[data-theme="light"] .boot-track { background: rgba(18, 34, 56, 0.1); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     transition-duration: 0.01ms !important;

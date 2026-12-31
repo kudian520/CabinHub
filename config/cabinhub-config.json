@@ -6,7 +6,7 @@
     "name": "舱集", // 品牌显示名，显示在顶栏与页脚
     "packageId": "CabinHub", // 品牌标识前缀，用于页脚展示
     "androidPackage": "CabinHub.tv", // Android 应用 ID（清单中注册的包名）
-    "version": "0.2.4", // 应用版本号（唯一真源：打包时自动派生 Android versionCode 并同步 appUpdate.version）
+    "version": "0.2.5", // 应用版本号（唯一真源：打包时自动派生 Android versionCode 并同步 appUpdate.version）
     "channel": "framework", // 发布渠道标识
     "tagline": "车机上的应用市场", // 品牌一句话介绍
     "defaultMode": "car", // 默认形态，当前仅 car（车机）
@@ -23,7 +23,7 @@
     "featuredIntervalMs": 6000 // 首页顶部 Hero 自动轮播间隔（毫秒），仅 featured 多于 1 条时生效
   },
   "appUpdate": { // 舱集 APP 自身更新兼容字段；实际更新逻辑以 GitHub Releases API 为准（冷启动、忽略此版本、红点、多代理回退），此节点不参与判断
-    "version": "0.2.4" // 兼容保留：由 scripts/version-sync.mjs 随 meta.version 自动同步，实际版本以 Releases tag 为准
+    "version": "0.2.5" // 兼容保留：由 scripts/version-sync.mjs 随 meta.version 自动同步，实际版本以 Releases tag 为准
   },
   "modes": { // 形态配置；当前仅启用 car（车机），tv 已暂时移除
     "car": { // 车机形态配置

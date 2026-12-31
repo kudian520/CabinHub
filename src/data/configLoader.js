@@ -138,7 +138,7 @@ export class ConfigLoader {
     this.lastResult = null;
   }
 
-  async load() {
+  async load(onProgress) {
     const url = resolveConfigUrl();
     if (!url) {
       this.lastResult = {
@@ -156,7 +156,17 @@ export class ConfigLoader {
     const urls = candidateUrls(url);
     let lastError = null;
 
-    for (const candidate of urls) {
+    if (typeof onProgress === 'function') {
+      onProgress({
+        percent: 8,
+        index: 0,
+        total: urls.length,
+        text: urls.length > 1 ? `正在连接配置服务（共 ${urls.length} 个节点）…` : '正在连接配置服务…',
+      });
+    }
+
+    for (let i = 0; i < urls.length; i++) {
+      const candidate = urls[i];
       try {
         const config = await fetchJson(candidate, this.dataConfig.requestTimeoutMs || 8000);
         if (isRemote) {
@@ -174,9 +184,20 @@ export class ConfigLoader {
         return this.lastResult;
       } catch (err) {
         lastError = err;
+        if (typeof onProgress === 'function' && i + 1 < urls.length) {
+          onProgress({
+            percent: Math.round(8 + ((i + 1) / urls.length) * 72),
+            index: i + 1,
+            total: urls.length,
+            text: `节点 ${i + 1}/${urls.length} 未响应，正在尝试备用节点…`,
+          });
+        }
       }
     }
 
+    if (typeof onProgress === 'function') {
+      onProgress({ percent: 86, index: urls.length, total: urls.length, text: '正在载入离线缓存…' });
+    }
     if (cached && urls.includes(cached.url)) {
       this.lastResult = {
         config: cached.config,
